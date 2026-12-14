@@ -2,6 +2,18 @@
 
 All notable changes to zmd. The project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-14
+
+### Changed
+- The interface is in English on Linux and macOS (menus, dialogs, tooltips, messages, editor placeholders).
+
+### Added
+- `update.sh`: updates zmd to the latest version (git pull, then refreshes the installed app; on macOS it rebuilds `zmd.app`). `install.sh` is only needed the first time.
+- Formatting no longer depends on the order you type in: `_`, `*`, `**`, `~~` and backticks pair up whichever delimiter is typed first, so adding `_` before and after an existing word always makes it italic.
+- Block syntax completed without Enter is converted when the cursor leaves the line: a `|---|` row inserted under a header row (the rows below become the table body), `---`, `$$x$$`, and headings, lists or quotes left as text.
+- `-`, `*`, `+`, `>` and `1.` typed in front of existing text that starts with a space turn the line into a list or quote.
+- macOS screenshots in the README, taken on a real Mac by GitHub Actions.
+
 ## [1.1.1] - 2026-12-14
 
 ### Fixed

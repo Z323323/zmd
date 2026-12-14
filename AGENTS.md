@@ -10,7 +10,7 @@ A Linux desktop Markdown editor that renders while you type. `zmd.py` is a Pytho
 
 Run these in order and stop at the first failure.
 
-1. Check the platform: `uname -s` must print `Linux`. On macOS (`Darwin`) follow README.md → macOS instead (`npm ci && npm run build && macos/build.sh --install`; needs the Xcode Command Line Tools) and skip the steps below. Windows is not supported.
+1. Check the platform: `uname -s` must print `Linux`. On macOS (`Darwin`) follow README.md → macOS instead (`macos/build.sh --install`; needs the Xcode Command Line Tools, and `update.sh` for later updates) and skip the steps below. Windows is not supported.
 2. Check the dependencies:
    ```bash
    /usr/bin/python3 -c "import gi; gi.require_version('Gtk','4.0'); gi.require_version('Adw','1'); gi.require_version('WebKit','6.0'); from gi.repository import Gtk, Adw, WebKit; print('ok')"
@@ -21,7 +21,8 @@ Run these in order and stop at the first failure.
    git clone https://github.com/Z323323/zmd.git ~/zmd   # skip if already cloned
    ~/zmd/install.sh
    ```
-   This writes only to `~/.local/share/applications`, `~/.local/share/icons` and `~/.local/bin`. No root, no build.
+   This writes only to `~/.local/share/applications`, `~/.local/share/icons` (a link to `data/zmd.svg`) and `~/.local/bin`. No root, no build.
+   To update an existing install later, run `~/zmd/update.sh` (git pull + refresh, on Linux and macOS). Do not tell users to re-run `install.sh` for updates.
 4. Optional, and only if the user asked for it, because these change the user's own configuration:
    - `~/zmd/install.sh --completion`: appends one Tab-completion line to `~/.zshrc` and/or `~/.bashrc`. It does nothing if the line is already there.
    - `~/zmd/install.sh --default`: makes zmd the default app for `text/markdown` (via `xdg-mime`).
@@ -50,7 +51,7 @@ Uninstall: `~/zmd/uninstall.sh`. It also removes the completion lines added by `
 - Python ↔ JS bridge: JS posts JSON to `window.webkit.messageHandlers.zmd` (`ready`, `dirty`, `open-link`). Python (and Swift) call `window.zmd.setMarkdown / getMarkdown / markSaved / setTheme / setFont / setSource / focus` (`undo / redo` are used by the macOS menu). Keep both sides in step.
 - Keyboard shortcuts registered by GTK win over the editor's own (Ctrl+U, Ctrl+Shift+S, Ctrl+P…). Check `ZmdApp.do_startup` before adding one in TipTap.
 - Must keep working with libadwaita 1.5 and GTK 4.12 (Ubuntu 24.04). Newer APIs need a `hasattr` fallback, like `Adw.ShortcutsDialog`.
-- The UI strings are in Italian. Keep new ones in Italian unless the user asks otherwise.
+- The UI strings are in English, on both Linux and macOS. Keep new ones in English.
 
 ## Check before committing
 

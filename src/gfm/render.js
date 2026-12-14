@@ -87,8 +87,8 @@ function renderMermaid(src, el) {
   clearTimeout(PENDING.get(el))
   // durante la scrittura aspetta una pausa: Mermaid è lento
   PENDING.set(el, setTimeout(async () => {
-    if (!src.trim()) { el.innerHTML = '<span class="zpreview-empty">Diagramma vuoto</span>'; return }
-    if (!el.firstChild) el.innerHTML = '<span class="zpreview-empty">Caricamento del diagramma…</span>'
+    if (!src.trim()) { el.innerHTML = '<span class="zpreview-empty">Empty diagram</span>'; return }
+    if (!el.firstChild) el.innerHTML = '<span class="zpreview-empty">Loading diagram…</span>'
     try {
       const mermaid = await mermaidReady()
       const { svg } = await mermaid.render('zmd-mermaid-' + (++mermaidSeq), src)
@@ -97,7 +97,7 @@ function renderMermaid(src, el) {
       el.innerHTML = ''
       const err = document.createElement('span')
       err.className = 'zmath-error'
-      err.textContent = 'Errore nel diagramma: ' + String(e.message || e).split('\n')[0]
+      err.textContent = 'Diagram error: ' + String(e.message || e).split('\n')[0]
       el.append(err)
       document.querySelectorAll('[id^="dzmd-mermaid-"]').forEach((n) => n.remove())
     }
@@ -107,7 +107,7 @@ function renderMermaid(src, el) {
 // Riempie `el` con l'anteprima del tipo indicato.
 export function renderPreview(kind, src, el) {
   if (kind === 'math') {
-    el.innerHTML = src.trim() ? renderMath(src, true) : '<span class="zpreview-empty">Formula vuota</span>'
+    el.innerHTML = src.trim() ? renderMath(src, true) : '<span class="zpreview-empty">Empty formula</span>'
   } else if (kind === 'mermaid') {
     renderMermaid(src, el)
   } else if (kind === 'html') {

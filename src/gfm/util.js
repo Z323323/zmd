@@ -12,7 +12,7 @@ export function loadScript(path) {
     const s = document.createElement('script')
     s.src = src
     s.onload = resolve
-    s.onerror = () => { delete scripts[src]; reject(new Error('impossibile caricare ' + path)) }
+    s.onerror = () => { delete scripts[src]; reject(new Error('cannot load ' + path)) }
     document.head.append(s)
   })
 }

@@ -1,4 +1,5 @@
-# Compila zmd.app su un Mac di GitHub e la allega all'esecuzione (zmd-macos.zip).
+# Builds zmd.app on a GitHub Mac, takes screenshots of it and attaches both
+# to the run (zmd-macos.zip, macos-screenshots).
 name: macOS
 on:
   push:
@@ -22,3 +23,22 @@ jobs:
         with:
           name: zmd-macos
           path: build/zmd-macos.zip
+      - name: Screenshots
+        run: |
+          mkdir -p build/screens
+          for theme in light dark; do
+            defaults write dev.zmd.Zmd theme "$theme"
+            defaults write dev.zmd.Zmd width -float 980
+            defaults write dev.zmd.Zmd height -float 872
+            open -a "$PWD/build/zmd.app" "$PWD/docs/example.md"
+            sleep 12
+            id=$(swift tools/mac-window-id.swift)
+            echo "window $id"
+            screencapture -x -o -l"$id" "build/screens/screenshot-macos-$theme.png"
+            pkill -x zmd || true
+            sleep 3
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-screenshots
+          path: build/screens

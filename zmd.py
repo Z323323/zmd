@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""zmd — editor Markdown minimale con rendering automatico.
+"""zmd — minimal Markdown editor that renders while you type.
 
 GTK 4 + libadwaita per la finestra, WebKitGTK 6 per l'editor (TipTap/ProseMirror,
 in web/). Tutto ciò che serve è già nell'immagine di Fedora Silverblue.
@@ -24,7 +24,7 @@ except (ImportError, ValueError) as err:
 
 APP_ID = "dev.zmd.Zmd"
 APP_NAME = "zmd"
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 HERE = os.path.dirname(os.path.realpath(__file__))
 WEB_INDEX = os.path.join(HERE, "web", "index.html")
 CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "zmd")
@@ -126,38 +126,38 @@ class ZmdWindow(Adw.ApplicationWindow):
         self.web.load_uri(GLib.filename_to_uri(WEB_INDEX))
 
         # ---- Header bar ----
-        self.wtitle = Adw.WindowTitle(title="Senza titolo", subtitle="")
+        self.wtitle = Adw.WindowTitle(title="Untitled", subtitle="")
         header = Adw.HeaderBar()
         header.set_title_widget(self.wtitle)
 
-        open_btn = Gtk.Button(icon_name="document-open-symbolic", tooltip_text="Apri (Ctrl+O)")
+        open_btn = Gtk.Button(icon_name="document-open-symbolic", tooltip_text="Open (Ctrl+O)")
         open_btn.set_action_name("app.open")
         header.pack_start(open_btn)
-        new_btn = Gtk.Button(icon_name="tab-new-symbolic", tooltip_text="Nuovo (Ctrl+N)")
+        new_btn = Gtk.Button(icon_name="tab-new-symbolic", tooltip_text="New (Ctrl+N)")
         new_btn.set_action_name("app.new")
         header.pack_start(new_btn)
 
-        menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic", tooltip_text="Menu principale")
+        menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic", tooltip_text="Main Menu")
         menu_btn.set_menu_model(app.main_menu)
         menu_btn.set_primary(True)
         header.pack_end(menu_btn)
-        save_btn = Gtk.Button(icon_name="document-save-symbolic", tooltip_text="Salva (Ctrl+S)")
+        save_btn = Gtk.Button(icon_name="document-save-symbolic", tooltip_text="Save (Ctrl+S)")
         save_btn.set_action_name("win.save")
         header.pack_end(save_btn)
         for b in (open_btn, new_btn, menu_btn, save_btn):
             b.add_css_class("flat")
 
         # ---- Ricerca ----
-        self.search_entry = Gtk.SearchEntry(placeholder_text="Cerca nel documento", hexpand=True)
+        self.search_entry = Gtk.SearchEntry(placeholder_text="Find in document", hexpand=True)
         self.search_entry.set_size_request(320, -1)
         self.search_entry.connect("search-changed", self.on_search_changed)
         self.search_entry.connect("activate", lambda *_: self.find_next())
         self.search_entry.connect("next-match", lambda *_: self.find_next())
         self.search_entry.connect("previous-match", lambda *_: self.find_prev())
         self.search_entry.connect("stop-search", lambda *_: self.close_search())
-        prev_b = Gtk.Button(icon_name="go-up-symbolic", tooltip_text="Precedente (Shift+Invio)")
+        prev_b = Gtk.Button(icon_name="go-up-symbolic", tooltip_text="Previous (Shift+Enter)")
         prev_b.connect("clicked", lambda *_: self.find_prev())
-        next_b = Gtk.Button(icon_name="go-down-symbolic", tooltip_text="Successivo (Invio)")
+        next_b = Gtk.Button(icon_name="go-down-symbolic", tooltip_text="Next (Enter)")
         next_b.connect("clicked", lambda *_: self.find_next())
         self.match_label = Gtk.Label(css_classes=["dim-label", "caption"])
         sbox = Gtk.Box(spacing=6)
@@ -173,10 +173,10 @@ class ZmdWindow(Adw.ApplicationWindow):
         self.search_entry.add_controller(sk)
         self.finder = self.web.get_find_controller()
         self.finder.connect("counted-matches", self.on_counted)
-        self.finder.connect("failed-to-find-text", lambda *_: self.match_label.set_text("Nessun risultato"))
+        self.finder.connect("failed-to-find-text", lambda *_: self.match_label.set_text("No results"))
 
         # ---- Banner per modifiche esterne ----
-        self.banner = Adw.Banner(title="Il file è stato modificato da un altro programma.", button_label="Ricarica")
+        self.banner = Adw.Banner(title="The file was changed by another program.", button_label="Reload")
         self.banner.connect("button-clicked", lambda *_: self.reload_from_disk())
 
         self.toasts = Adw.ToastOverlay(child=self.web)
@@ -225,7 +225,7 @@ class ZmdWindow(Adw.ApplicationWindow):
                 val = web.evaluate_javascript_finish(res)
                 result = val.to_string() if val is not None and not val.is_undefined() else None
             except GLib.Error as e:
-                print("zmd: errore JS:", e.message, file=sys.stderr)
+                print("zmd: JS error:", e.message, file=sys.stderr)
                 result = None
             if callback:
                 callback(result)
@@ -293,7 +293,7 @@ class ZmdWindow(Adw.ApplicationWindow):
             if is_markdown(path):
                 self.app.open_path(path, self)
             else:
-                self.toast("zmd apre solo file Markdown (.md)")
+                self.toast("zmd opens only Markdown files (.md)")
         elif uri.startswith(("http://", "https://", "mailto:")):
             Gtk.UriLauncher.new(uri).launch(self, None, None)
         return True
@@ -315,7 +315,7 @@ class ZmdWindow(Adw.ApplicationWindow):
 
     # ------------------------------------------------------------ titolo
     def update_title(self):
-        name = os.path.basename(self.path) if self.path else "Senza titolo.md"
+        name = os.path.basename(self.path) if self.path else "Untitled.md"
         self.wtitle.set_title(("• " if self.dirty else "") + name)
         self.wtitle.set_subtitle(pretty_dir(self.path) if self.path else "")
         self.set_title(f"{'• ' if self.dirty else ''}{name} — {APP_NAME}")
@@ -336,7 +336,7 @@ class ZmdWindow(Adw.ApplicationWindow):
             try:
                 text = self.read_file(path)
             except OSError as e:
-                self.toast(f"Impossibile aprire il file: {e.strerror}")
+                self.toast(f"Could not open the file: {e.strerror}")
                 return
         else:
             text = ""  # file nuovo: verrà creato al primo salvataggio
@@ -380,7 +380,7 @@ class ZmdWindow(Adw.ApplicationWindow):
         else:
             self.last_saved_text = text
             self.set_markdown(text)
-            self.toast("Ricaricato: il file è cambiato su disco")
+            self.toast("Reloaded: the file changed on disk")
 
     def reload_from_disk(self):
         self.banner.set_revealed(False)
@@ -395,13 +395,13 @@ class ZmdWindow(Adw.ApplicationWindow):
         self.js("zmd.getMarkdown()", lambda md: self.write_file(self.path, md, then))
 
     def save_as(self, then=None):
-        dlg = Gtk.FileDialog(title="Salva come", modal=True)
+        dlg = Gtk.FileDialog(title="Save As", modal=True)
         dlg.set_filters(self.app.md_filters())
         dlg.set_default_filter(self.app.md_filter)
         if self.path:
             dlg.set_initial_file(Gio.File.new_for_path(self.path))
         else:
-            dlg.set_initial_name("Senza titolo.md")
+            dlg.set_initial_name("Untitled.md")
             docs = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
             if docs and os.path.isdir(docs):
                 dlg.set_initial_folder(Gio.File.new_for_path(docs))
@@ -420,7 +420,7 @@ class ZmdWindow(Adw.ApplicationWindow):
 
     def write_file(self, path, md, then=None):
         if md is None:
-            self.toast("Errore: impossibile leggere il contenuto dell'editor")
+            self.toast("Error: could not read the editor content")
             return
         data = md.replace("\n", "\r\n") if self.crlf else md
         try:
@@ -434,7 +434,7 @@ class ZmdWindow(Adw.ApplicationWindow):
                 os.chmod(tmp, os.stat(target).st_mode & 0o7777)
             os.replace(tmp, target)
         except OSError as e:
-            self.toast(f"Salvataggio non riuscito: {e.strerror}")
+            self.toast(f"Could not save: {e.strerror}")
             self.close_after_save = False
             return
         changed_path = path != self.path
@@ -461,12 +461,12 @@ class ZmdWindow(Adw.ApplicationWindow):
             if self.monitor:
                 self.monitor.cancel()
             return False
-        name = os.path.basename(self.path) if self.path else "Senza titolo.md"
-        dlg = Adw.AlertDialog(heading="Salvare le modifiche?",
-                              body=f"Le modifiche a «{name}» andranno perse se non le salvi.")
-        dlg.add_response("cancel", "Annulla")
-        dlg.add_response("discard", "Non salvare")
-        dlg.add_response("save", "Salva")
+        name = os.path.basename(self.path) if self.path else "Untitled.md"
+        dlg = Adw.AlertDialog(heading="Save changes?",
+                              body=f"Changes to “{name}” will be lost if you don't save them.")
+        dlg.add_response("cancel", "Cancel")
+        dlg.add_response("discard", "Don't Save")
+        dlg.add_response("save", "Save")
         dlg.set_response_appearance("discard", Adw.ResponseAppearance.DESTRUCTIVE)
         dlg.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
         dlg.set_default_response("save")
@@ -531,7 +531,7 @@ class ZmdWindow(Adw.ApplicationWindow):
         self.finder.search(text, self.find_opts(), 10000)
 
     def on_counted(self, _f, n):
-        self.match_label.set_text("Nessun risultato" if n == 0 else f"{n} risultat{'o' if n == 1 else 'i'}")
+        self.match_label.set_text("No results" if n == 0 else f"{n} result{'' if n == 1 else 's'}")
 
     def find_next(self):
         if self.search_entry.get_text():
@@ -570,7 +570,7 @@ class ZmdApp(Adw.Application):
         sm = Adw.StyleManager.get_default()
         sm.connect("notify::dark", lambda *_: self.on_dark_changed())
 
-        self.md_filter = Gtk.FileFilter(name="Documenti Markdown")
+        self.md_filter = Gtk.FileFilter(name="Markdown Documents")
         for suf in MD_SUFFIXES:
             self.md_filter.add_suffix(suf[1:])
         self.md_filter.add_mime_type("text/markdown")
@@ -607,30 +607,30 @@ class ZmdApp(Adw.Application):
     def build_menu(self):
         m = Gio.Menu()
         s1 = Gio.Menu()
-        s1.append("Nuovo", "app.new")
-        s1.append("Apri…", "app.open")
-        s1.append("Salva", "win.save")
-        s1.append("Salva come…", "win.save-as")
+        s1.append("New", "app.new")
+        s1.append("Open…", "app.open")
+        s1.append("Save", "win.save")
+        s1.append("Save As…", "win.save-as")
         m.append_section(None, s1)
         s2 = Gio.Menu()
-        s2.append("Cerca…", "win.find")
-        s2.append("Mostra sorgente Markdown", "win.source")
-        s2.append("Stampa…", "win.print")
+        s2.append("Find…", "win.find")
+        s2.append("Show Markdown Source", "win.source")
+        s2.append("Print…", "win.print")
         m.append_section(None, s2)
         s3 = Gio.Menu()
         th = Gio.Menu()
-        th.append("Segui il sistema", "app.theme::system")
-        th.append("Chiaro", "app.theme::light")
-        th.append("Scuro", "app.theme::dark")
-        s3.append_submenu("Tema", th)
+        th.append("Follow System", "app.theme::system")
+        th.append("Light", "app.theme::light")
+        th.append("Dark", "app.theme::dark")
+        s3.append_submenu("Theme", th)
         fo = Gio.Menu()
-        fo.append("Senza grazie", "app.font::sans")
-        fo.append("Con grazie", "app.font::serif")
-        s3.append_submenu("Carattere", fo)
+        fo.append("Sans Serif", "app.font::sans")
+        fo.append("Serif", "app.font::serif")
+        s3.append_submenu("Font", fo)
         m.append_section(None, s3)
         s4 = Gio.Menu()
-        s4.append("Scorciatoie da tastiera", "app.shortcuts")
-        s4.append("Informazioni su zmd", "app.about")
+        s4.append("Keyboard Shortcuts", "app.shortcuts")
+        s4.append("About zmd", "app.about")
         m.append_section(None, s4)
         return m
 
@@ -696,10 +696,10 @@ class ZmdApp(Adw.Application):
     def open_path(self, path, prefer=None):
         path = os.path.abspath(path)
         if os.path.isdir(path):
-            self.reject(f"«{os.path.basename(path)}» è una cartella.")
+            self.reject(f"“{os.path.basename(path)}” is a folder.")
             return
         if not is_markdown(path):
-            self.reject(f"«{os.path.basename(path)}» non è un file Markdown. zmd apre solo file .md.")
+            self.reject(f"“{os.path.basename(path)}” is not a Markdown file. zmd opens only .md files.")
             return
         existing = self.find_window(path)
         if existing:
@@ -718,7 +718,7 @@ class ZmdApp(Adw.Application):
 
     def reject(self, msg):
         win = self.get_active_window()
-        dlg = Adw.AlertDialog(heading="File non supportato", body=msg)
+        dlg = Adw.AlertDialog(heading="Unsupported File", body=msg)
         dlg.add_response("ok", "OK")
         if win is None:
             win = ZmdWindow(self)
@@ -733,7 +733,7 @@ class ZmdApp(Adw.Application):
         ZmdWindow(self).present()
 
     def on_open(self):
-        dlg = Gtk.FileDialog(title="Apri documento Markdown", modal=True)
+        dlg = Gtk.FileDialog(title="Open Markdown Document", modal=True)
         dlg.set_filters(self.md_filters())
         dlg.set_default_filter(self.md_filter)
         active = self.get_active_window()
@@ -760,40 +760,41 @@ class ZmdApp(Adw.Application):
             application_name=APP_NAME,
             application_icon="zmd",
             version=VERSION,
-            comments="Editor Markdown minimale con rendering automatico.",
+            comments="Minimal Markdown editor that renders while you type.",
             developer_name="Z323323",
             website="https://github.com/Z323323/zmd",
             license_type=Gtk.License.MIT_X11,
         )
-        about.add_credit_section("Costruito con", ["GTK 4 e libadwaita", "WebKitGTK", "TipTap / ProseMirror"])
+        about.add_credit_section("Built with", ["GTK 4 and libadwaita", "WebKitGTK", "TipTap / ProseMirror"])
         about.present(self.get_active_window())
 
     def on_shortcuts(self):
         if not hasattr(Adw, "ShortcutsDialog"):  # libadwaita < 1.8
-            body = ("Ctrl+N nuovo · Ctrl+O apri · Ctrl+S salva · Ctrl+Shift+S salva come\n"
-                    "Ctrl+F cerca · Ctrl+U sorgente · Ctrl+P stampa · Ctrl+W chiudi · Ctrl+Q esci\n"
-                    "Ctrl+B grassetto · Ctrl+I corsivo · Ctrl+E codice · Ctrl+K link · Ctrl+clic apre un link")
-            d = Adw.AlertDialog(heading="Scorciatoie da tastiera", body=body)
+            body = ("Ctrl+N new · Ctrl+O open · Ctrl+S save · Ctrl+Shift+S save as\n"
+                    "Ctrl+F find · Ctrl+U source · Ctrl+P print · Ctrl+W close · Ctrl+Q quit\n"
+                    "Ctrl+B bold · Ctrl+I italic · Ctrl+E code · Ctrl+K link · Ctrl+click opens a link\n"
+                    "Tab / Shift+Tab indent or outdent a list item")
+            d = Adw.AlertDialog(heading="Keyboard Shortcuts", body=body)
             d.add_response("ok", "OK")
             d.present(self.get_active_window())
             return
         dlg = Adw.ShortcutsDialog()
         groups = [
-            ("File", [("Nuovo", "<Ctrl>n"), ("Apri", "<Ctrl>o"), ("Salva", "<Ctrl>s"),
-                      ("Salva come", "<Ctrl><Shift>s"), ("Stampa", "<Ctrl>p"),
-                      ("Chiudi finestra", "<Ctrl>w"), ("Esci", "<Ctrl>q")]),
-            ("Vista", [("Cerca", "<Ctrl>f"), ("Mostra sorgente Markdown", "<Ctrl>u"),
-                       ("Ingrandisci", "<Ctrl>plus"), ("Riduci", "<Ctrl>minus"), ("Zoom normale", "<Ctrl>0")]),
-            ("Formattazione", [("Grassetto", "<Ctrl>b"), ("Corsivo", "<Ctrl>i"),
-                               ("Codice", "<Ctrl>e"), ("Link", "<Ctrl>k"),
-                               ("Titolo 1–3", "<Ctrl><Alt>1"), ("Testo normale", "<Ctrl><Alt>0"),
-                               ("Elenco puntato", "<Ctrl><Shift>8"), ("Elenco numerato", "<Ctrl><Shift>7"),
-                               ("Elenco di attività", "<Ctrl><Shift>9"), ("Citazione", "<Ctrl><Shift>b"),
-                               ("Blocco di codice", "<Ctrl><Alt>c"), ("Annulla", "<Ctrl>z"),
-                               ("Ripeti", "<Ctrl><Shift>z")]),
-            ("Markdown mentre scrivi", [("# spazio → titolo, - spazio → elenco, [ ] → attività", ""),
-                                        ("``` → codice, > → citazione, --- → linea", ""),
-                                        ("Ctrl+clic su un link per aprirlo", "")]),
+            ("File", [("New", "<Ctrl>n"), ("Open", "<Ctrl>o"), ("Save", "<Ctrl>s"),
+                      ("Save As", "<Ctrl><Shift>s"), ("Print", "<Ctrl>p"),
+                      ("Close Window", "<Ctrl>w"), ("Quit", "<Ctrl>q")]),
+            ("View", [("Find", "<Ctrl>f"), ("Show Markdown Source", "<Ctrl>u"),
+                       ("Zoom In", "<Ctrl>plus"), ("Zoom Out", "<Ctrl>minus"), ("Actual Size", "<Ctrl>0")]),
+            ("Formatting", [("Bold", "<Ctrl>b"), ("Italic", "<Ctrl>i"),
+                               ("Code", "<Ctrl>e"), ("Link", "<Ctrl>k"),
+                               ("Heading 1–3", "<Ctrl><Alt>1"), ("Normal Text", "<Ctrl><Alt>0"),
+                               ("Bulleted List", "<Ctrl><Shift>8"), ("Numbered List", "<Ctrl><Shift>7"),
+                               ("Task List", "<Ctrl><Shift>9"), ("Quote", "<Ctrl><Shift>b"),
+                               ("Code Block", "<Ctrl><Alt>c"), ("Indent List Item", "Tab"), ("Outdent List Item", "<Shift>Tab"), ("Undo", "<Ctrl>z"),
+                               ("Redo", "<Ctrl><Shift>z")]),
+            ("Markdown While You Type", [("# space → heading, - space → list, [ ] → task", ""),
+                                        ("``` → code, $…$ → math, > → quote, --- → rule", ""),
+                                        ("Ctrl+click a link to open it", "")]),
         ]
         for title, items in groups:
             sec = Adw.ShortcutsSection(title=title)

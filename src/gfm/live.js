@@ -87,6 +87,78 @@ function rowNode(schema, para, text, cellType, aligns, count) {
   return tableRow.create(null, out)
 }
 
+// Intestazione (figlio sepIndex-1) + riga |---| (figlio sepIndex) del
+// contenitore a profondità `depth` → tabella. Le righe con | che seguono
+// diventano il corpo. Con `onEnter` il paragrafo vuoto appena creato da
+// Invio viene assorbito e il cursore va nella prima cella del corpo.
+function makeTable(state, tr, $pos, depth, sepIndex, onEnter) {
+  const { schema } = state
+  if (!schema.nodes.table || sepIndex < 1) return false
+  const container = $pos.node(depth)
+  const sep = container.child(sepIndex), head = container.child(sepIndex - 1)
+  if (sep.type.name !== 'paragraph' || head.type.name !== 'paragraph') return false
+  const sepText = sep.textContent
+  if (!TABLE_SEP.test(sepText) || !sepText.includes('-') || !sepText.includes('|')) return false
+  const cells = splitRow(head.textContent)
+  const aligns = sepAligns(sepText)
+  if (!cells || cells.length !== aligns.length) return false
+  const { table, tableHeader, tableCell } = schema.nodes
+  const n = aligns.length
+  const rows = [rowNode(schema, head, head.textContent, tableHeader, aligns, n)]
+  let last = sepIndex
+  let i = sepIndex + 1
+  if (onEnter && i < container.childCount && container.child(i).content.size === 0) { last = i; i++ }
+  for (; i < container.childCount; i++) {
+    const p = container.child(i)
+    if (p.type.name !== 'paragraph' || !splitRow(p.textContent)) break
+    rows.push(rowNode(schema, p, p.textContent, tableCell, aligns, n))
+    last = i
+  }
+  const body = rows.length > 1
+  if (!body) rows.push(rowNode(schema, head, null, tableCell, aligns, n))
+  const start = $pos.posAtIndex(sepIndex - 1, depth)
+  const end = $pos.posAtIndex(last + 1, depth)
+  tr.replaceWith(start, end, table.create(null, rows))
+  if (onEnter) tr.setSelection(TextSelection.near(tr.doc.resolve(start + 1 + rows[0].nodeSize + 3)))
+  return true
+}
+
+// Il cursore ha lasciato un paragrafo: la sintassi a blocco completata
+// senza Invio (riga |---| inserita sotto un'intestazione, ---, $$x$$,
+// "## titolo" rimasto testo) si converte ora.
+function onLeave(state, tr, pos) {
+  const $p = state.doc.resolve(pos)
+  const para = $p.parent
+  if (para.type.name !== 'paragraph' || !para.content.size) return false
+  const { schema } = state
+  const text = para.textContent
+  const depth = $p.depth - 1
+  const index = $p.index(depth)
+  if (index >= 1 && makeTable(state, tr, $p, depth, index, false)) return true
+  if (index + 1 < $p.node(depth).childCount && makeTable(state, tr, $p, depth, index + 1, false)) return true
+  const plain = para.childCount <= 1 && !(para.firstChild && para.firstChild.marks.length)
+  const from = $p.before(), to = $p.after()
+  const oneLine = plain && text.match(/^ {0,3}\$\$(.+?)\$\$[  ]*$/)
+  if (oneLine) {
+    tr.replaceWith(from, to, schema.nodes.codeBlock.create({ language: 'math', fence: '$$' }, schema.text(oneLine[1])))
+    return true
+  }
+  if (plain && /^ {0,3}([-*_])[  ]*(\1[  ]*){2,}$/.test(text) && schema.nodes.horizontalRule) {
+    tr.replaceWith(from, to, schema.nodes.horizontalRule.create())
+    return true
+  }
+  const h = text.match(HEADING)
+  if (h && schema.nodes.heading && text.length > h[0].length) {
+    tr.delete(from + 1, from + 1 + h[0].length)
+    tr.setBlockType(from + 1, from + 1, schema.nodes.heading, { level: h[1].length })
+    return true
+  }
+  // "- voce", "1. voce", "> citazione" rimasti testo
+  const marker = text.match(/^ {0,3}(?:[-*+]|\d{1,9}[.)]|>)[  ]/)
+  if (marker && text.length > marker[0].length && onSpace(state, tr, state.doc.resolve(from + 1 + marker[0].length))) return true
+  return false
+}
+
 // ---------- conversioni su Invio ----------
 // Invio ha appena diviso il paragrafo `prev` lasciando il cursore in `cur`
 // (vuoto): se `prev` contiene sintassi a blocco, la si converte.
@@ -141,23 +213,7 @@ function onEnter(state, tr, $head, oldState) {
   }
 
   // riga |---|---| sotto l'intestazione → tabella
-  if (TABLE_SEP.test(text) && text.includes('-') && text.includes('|') && index >= 2 && schema.nodes.table) {
-    const head = container.child(index - 2)
-    if (head.type.name === 'paragraph') {
-      const headText = head.textContent
-      const cells = splitRow(headText)
-      const aligns = sepAligns(text)
-      if (cells && cells.length === aligns.length) {
-        const { table, tableHeader, tableCell } = schema.nodes
-        const headerRow = rowNode(schema, head, headText, tableHeader, aligns, aligns.length)
-        const bodyRow = rowNode(schema, head, null, tableCell, aligns, aligns.length)
-        const start = prevStart - head.nodeSize
-        tr.replaceWith(start, curEnd, table.create(null, [headerRow, bodyRow]))
-        tr.setSelection(TextSelection.near(tr.doc.resolve(start + 1 + headerRow.nodeSize + 3)))
-        return true
-      }
-    }
-  }
+  if (index >= 2 && makeTable(state, tr, $head, depth - 1, index - 1, true)) return true
 
   // | a | b | subito dopo una tabella → nuova riga della tabella
   if (index >= 2 && /^\s*\|/.test(text)) {
@@ -360,46 +416,70 @@ function onSpace(state, tr, $head) {
 }
 
 // ---------- formattazione inline se l'input rule non è partita ----------
-const MARK_RULES = [
-  { re: /(?:^|[\s(\[{"'])((\*\*|__)([^\s*_](?:[^]*?[^\s\\])?)\2)$/, mark: 'bold' },
-  { re: /(?:^|[\s(\[{"'])((\*|_)([^\s*_](?:[^*_]*?[^\s\\*_])?)\2)$/, mark: 'italic' },
-  { re: /(?:^|[\s(\[{"'])((~~?)([^\s~](?:[^~]*?[^\s\\~])?)\2)$/, mark: 'strike' },
-]
+// Delimitatori inline: si riconosce la coppia anche se il delimitatore
+// appena scritto è quello di apertura (testo scritto prima, simboli dopo)
+// o se i due delimitatori sono stati scritti in momenti diversi.
+const DELIMS = [['**', 'bold'], ['__', 'bold'], ['~~', 'strike'], ['*', 'italic'], ['_', 'italic'], ['~', 'strike'], ['`', 'code']]
+const OPEN_BEFORE = /[\s(\[{"' ￼]/
+
+function runOk(text, at, d) {
+  // il delimitatore deve essere una sequenza esatta: `**` non chiude `*`
+  return text[at - 1] !== d[0] && text[at + d.length] !== d[0] && !isEscaped(text, at)
+}
+
+function canOpen(text, at, d) {
+  if (!runOk(text, at, d)) return false
+  if (d === '`') return true
+  const next = text[at + d.length]
+  return (at === 0 || OPEN_BEFORE.test(text[at - 1])) && next !== undefined && !/\s/.test(next)
+}
+
+function canClose(text, at, d, from) {
+  if (!runOk(text, at, d) || at <= from) return false
+  if (d === '`') return true
+  if (/\s/.test(text[at - 1])) return false
+  return !(d[0] === '_' && /[\p{L}\p{N}]/u.test(text[at + d.length] || ''))
+}
+
+// Coppia che usa il carattere in posizione p come parte di un delimitatore.
+function findSpan(text, p) {
+  for (const [d, mark] of DELIMS) {
+    const len = d.length
+    for (let s = p - len + 1; s <= p; s++) { // p dentro il delimitatore di apertura
+      if (s < 0 || text.substr(s, len) !== d || !canOpen(text, s, d)) continue
+      for (let k = text.indexOf(d, s + len + 1); k !== -1; k = text.indexOf(d, k + 1)) {
+        if (canClose(text, k, d, s + len)) return { from: s, to: k + len, len, mark }
+      }
+    }
+    for (let e = p + 1; e <= p + len; e++) { // p dentro il delimitatore di chiusura
+      const c = e - len
+      if (c < 0 || text.substr(c, len) !== d) continue
+      for (let k = c - len - 1 >= 0 ? text.lastIndexOf(d, c - len - 1) : -1; k >= 0; k = k > 0 ? text.lastIndexOf(d, k - 1) : -1) {
+        if (canOpen(text, k, d) && canClose(text, c, d, k + len)) return { from: k, to: e, len, mark }
+      }
+    }
+  }
+  return null
+}
 
 function onInlineMark(state, tr, $head, typed) {
   if (!/^[*_~`]$/.test(typed)) return false
   const para = $head.parent
   if (!para.isTextblock || para.type.spec.code) return false
-  const before = para.textBetween(0, $head.parentOffset, null, '\ufffc')
-  if (typed === '`') {
-    const m = /`([^`]+)`$/.exec(before)
-    if (!m || (m.index > 0 && before[m.index - 1] === '`') || isEscaped(before, m.index) || !state.schema.marks.code) return false
-    if (overlaps(codeRanges(para), m.index, before.length - 1)) return false
-    const a = $head.start() + m.index, b = $head.start() + before.length
-    tr.delete(b - 1, b)
-    tr.delete(a, a + 1)
-    tr.addMark(a, b - 2, state.schema.marks.code.create())
-    tr.removeStoredMark(state.schema.marks.code)
-    return true
-  }
-  for (const rule of MARK_RULES) {
-    const m = before.match(rule.re)
-    if (!m) continue
-    const type = state.schema.marks[rule.mark]
-    if (!type) continue
-    const full = m[1], delim = m[2]
-    const from = before.length - full.length
-    if (isEscaped(before, from)) continue
-    if (overlaps(codeRanges(para), from, before.length)) continue
-    const start = $head.start()
-    const a = start + from, b = start + before.length
-    tr.delete(b - delim.length, b)
-    tr.delete(a, a + delim.length)
-    tr.addMark(a, b - 2 * delim.length, type.create())
-    tr.removeStoredMark(type)
-    return true
-  }
-  return false
+  const text = para.textBetween(0, para.content.size, null, '￼')
+  const span = findSpan(text, $head.parentOffset - 1)
+  if (!span) return false
+  const type = state.schema.marks[span.mark]
+  if (!type) return false
+  const codes = codeRanges(para)
+  if (span.mark !== 'code' && overlaps(codes, span.from, span.to - 1)) return false
+  const start = $head.start()
+  const a = start + span.from, b = start + span.to
+  tr.delete(b - span.len, b)
+  tr.delete(a, a + span.len)
+  tr.addMark(a, b - 2 * span.len, type.create())
+  tr.removeStoredMark(type)
+  return true
 }
 
 // | in una cella di tabella → \| (altrimenti romperebbe la tabella nel file)
@@ -550,6 +630,9 @@ function convert(trs, oldState, state) {
         if (onHeadingEmptied(state, out, $head, oldState)) return out
         if (typed && typed.length === 1) {
           if (WS.test(typed) && onSpace(state, out, $head)) return out
+          // marcatore scritto davanti a uno spazio già presente ("#" prima di " Ciao")
+          if (/^[>*+\-.)\]]$/.test(typed) && WS.test(state.doc.textBetween($head.pos, Math.min($head.pos + 1, $head.end()))) &&
+              onSpace(state, out, state.doc.resolve($head.pos + 1))) return out
           if (onPipeInCell(state, out, $head, typed)) return out
           if (onInlineMark(state, out, $head, typed)) return out
         }
@@ -559,6 +642,12 @@ function convert(trs, oldState, state) {
       if (trs.some((t) => t.getMeta('zmd') === 'unrender')) return null
       const userish = !docChanged || isUserEdit(tr)
       if (!userish) return null
+      const oldHeadPos = trs.reduce((p, t) => t.mapping.map(p), oldState.selection.head)
+      if (oldHeadPos >= 0 && oldHeadPos <= state.doc.content.size) {
+        const $o = state.doc.resolve(oldHeadPos)
+        if ($o.parent.isTextblock && $o.depth > 0 && !($head.depth === $o.depth && $head.before() === $o.before()) &&
+            onLeave(state, out, oldHeadPos)) return out
+      }
       const blocks = new Set()
       const head = state.selection.head
       const add = ($p) => { if ($p.parent.isTextblock && $p.depth > 0) blocks.add($p.before()) }

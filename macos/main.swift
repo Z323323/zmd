@@ -8,7 +8,7 @@
 import AppKit
 import WebKit
 
-let appVersion = "1.1.1"
+let appVersion = "1.2.0"
 let background: [String: NSColor] = [
     "light": NSColor(srgbRed: 0xfa / 255.0, green: 0xf9 / 255.0, blue: 0xf5 / 255.0, alpha: 1),
     "dark": NSColor(srgbRed: 0x26 / 255.0, green: 0x26 / 255.0, blue: 0x24 / 255.0, alpha: 1),
@@ -104,7 +104,7 @@ final class MarkdownDocument: NSDocument {
         editor.fetchMarkdown { markdown in
             guard let markdown = markdown else {
                 completionHandler(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteUnknownError, userInfo: [
-                    NSLocalizedDescriptionKey: "Impossibile leggere il contenuto dell'editor.",
+                    NSLocalizedDescriptionKey: "Could not read the editor content.",
                 ]))
                 return
             }
@@ -141,7 +141,7 @@ final class MarkdownDocument: NSDocument {
             editor?.showExternalChange()
         } else {
             reloadFromDisk()
-            editor?.showToast("Ricaricato: il file è cambiato su disco")
+            editor?.showToast("Reloaded: the file changed on disk")
         }
     }
 
@@ -223,17 +223,17 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
     private var markdownDocument: MarkdownDocument? { document as? MarkdownDocument }
 
     private func buildLayout(_ window: NSWindow) {
-        searchField.placeholderString = "Cerca nel documento"
+        searchField.placeholderString = "Find in document"
         searchField.delegate = self
         searchField.target = self
         searchField.action = #selector(searchChanged(_:))
         searchField.sendsSearchStringImmediately = true
         searchField.widthAnchor.constraint(equalToConstant: 280).isActive = true
-        let previous = NSButton(image: NSImage(systemSymbolName: "chevron.up", accessibilityDescription: "Precedente")!,
+        let previous = NSButton(image: NSImage(systemSymbolName: "chevron.up", accessibilityDescription: "Previous")!,
                                 target: self, action: #selector(zmdFindPrevious(_:)))
-        let next = NSButton(image: NSImage(systemSymbolName: "chevron.down", accessibilityDescription: "Successivo")!,
+        let next = NSButton(image: NSImage(systemSymbolName: "chevron.down", accessibilityDescription: "Next")!,
                             target: self, action: #selector(zmdFindNext(_:)))
-        let done = NSButton(title: "Fine", target: self, action: #selector(closeFind(_:)))
+        let done = NSButton(title: "Done", target: self, action: #selector(closeFind(_:)))
         for b in [previous, next, done] { b.bezelStyle = .rounded }
         findLabel.textColor = .secondaryLabelColor
         findBar.orientation = .horizontal
@@ -362,7 +362,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         decisionHandler(.cancel)
         if url.isFileURL {
             // file trascinato nella finestra
-            if isMarkdown(url) { AppDelegate.open(url) } else { showToast("zmd apre solo file Markdown (.md)") }
+            if isMarkdown(url) { AppDelegate.open(url) } else { showToast("zmd opens only Markdown files (.md)") }
         } else if ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "") {
             NSWorkspace.shared.open(url)
         }
@@ -390,10 +390,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         guard let window = window, !externalAlertShown else { return }
         externalAlertShown = true
         let alert = NSAlert()
-        alert.messageText = "Il file è stato modificato da un altro programma."
-        alert.informativeText = "In questa finestra ci sono modifiche non salvate."
-        alert.addButton(withTitle: "Ricarica")
-        alert.addButton(withTitle: "Mantieni le mie modifiche")
+        alert.messageText = "The file was changed by another program."
+        alert.informativeText = "This window has unsaved changes."
+        alert.addButton(withTitle: "Reload")
+        alert.addButton(withTitle: "Keep My Changes")
         alert.beginSheetModal(for: window) { [weak self] response in
             self?.externalAlertShown = false
             if response == .alertFirstButtonReturn { self?.markdownDocument?.reloadFromDisk() }
@@ -478,7 +478,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         js(code) { [weak self] value in
             guard let self = self, self.searchField.stringValue == text else { return }
             let n = (value as? NSNumber)?.intValue ?? 0
-            self.findLabel.stringValue = n == 0 ? "Nessun risultato" : (n == 1 ? "1 risultato" : "\(n) risultati")
+            self.findLabel.stringValue = n == 0 ? "No results" : (n == 1 ? "1 result" : "\(n) results")
         }
     }
 
@@ -576,7 +576,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func showAbout(_ sender: Any?) {
         let credits = NSAttributedString(
-            string: "Editor Markdown minimale con rendering automatico.\nCostruito con AppKit, WebKit e TipTap / ProseMirror.\nhttps://github.com/Z323323/zmd",
+            string: "Minimal Markdown editor that renders while you type.\nBuilt with AppKit, WebKit and TipTap / ProseMirror.\nhttps://github.com/Z323323/zmd",
             attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor])
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "zmd",
@@ -588,16 +588,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func showShortcuts(_ sender: Any?) {
         let alert = NSAlert()
-        alert.messageText = "Scorciatoie da tastiera"
+        alert.messageText = "Keyboard Shortcuts"
         alert.informativeText = """
-        ⌘N nuovo · ⌘O apri · ⌘S salva · ⇧⌘S salva come · ⌘P stampa · ⌘W chiudi
-        ⌘F cerca · ⌘G successivo · ⌘U sorgente Markdown · ⌘+ / ⌘− zoom
-        ⌘B grassetto · ⌘I corsivo · ⌘E codice · ⌘K link · ⌘⌥1–3 titoli
-        ⇧⌘8 elenco puntato · ⇧⌘7 numerato · ⇧⌘9 attività · ⇧⌘B citazione
-        Tab / ⇧Tab rientro degli elenchi · ⌘clic apre un link
+        ⌘N new · ⌘O open · ⌘S save · ⇧⌘S save as · ⌘P print · ⌘W close
+        ⌘F find · ⌘G next · ⌘U Markdown source · ⌘+ / ⌘− zoom
+        ⌘B bold · ⌘I italic · ⌘E code · ⌘K link · ⌘⌥1–3 headings
+        ⇧⌘8 bulleted list · ⇧⌘7 numbered · ⇧⌘9 tasks · ⇧⌘B quote
+        Tab / ⇧Tab indent or outdent a list item · ⌘click opens a link
 
-        Mentre scrivi: # spazio → titolo, - spazio → elenco, [ ] → attività,
-        ``` → codice, $…$ → formula, > → citazione, --- → linea
+        While you type: # space → heading, - space → list, [ ] → task,
+        ``` → code, $…$ → math, > → quote, --- → rule
         """
         alert.runModal()
     }
@@ -629,83 +629,83 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func buildMenu() -> NSMenu {
         let main = NSMenu()
 
-        let services = submenu("Servizi", [])
+        let services = submenu("Services", [])
         NSApp.servicesMenu = services.submenu
         main.addItem(submenu("zmd", [
-            item("Informazioni su zmd", "showAbout:", target: self),
+            item("About zmd", "showAbout:", target: self),
             .separator(),
             services,
             .separator(),
-            item("Nascondi zmd", "hide:", "h"),
-            item("Nascondi altre", "hideOtherApplications:", "h", [.command, .option]),
-            item("Mostra tutte", "unhideAllApplications:"),
+            item("Hide zmd", "hide:", "h"),
+            item("Hide Others", "hideOtherApplications:", "h", [.command, .option]),
+            item("Show All", "unhideAllApplications:"),
             .separator(),
-            item("Esci da zmd", "terminate:", "q"),
+            item("Quit zmd", "terminate:", "q"),
         ]))
 
-        let recent = submenu("Apri recenti", [item("Cancella menu", "clearRecentDocuments:")])
+        let recent = submenu("Open Recent", [item("Clear Menu", "clearRecentDocuments:")])
         let setMenuName = NSSelectorFromString("_setMenuName:")
         if let menu = recent.submenu, menu.responds(to: setMenuName) {
             menu.perform(setMenuName, with: "NSRecentDocumentsMenu")
         }
         main.addItem(submenu("File", [
-            item("Nuovo", "newDocument:", "n"),
-            item("Apri…", "openDocument:", "o"),
+            item("New", "newDocument:", "n"),
+            item("Open…", "openDocument:", "o"),
             recent,
             .separator(),
-            item("Chiudi", "performClose:", "w"),
-            item("Salva", "saveDocument:", "s"),
-            item("Salva come…", "saveDocumentAs:", "s", [.command, .shift]),
-            item("Ripristina versione salvata", "revertDocumentToSaved:"),
+            item("Close", "performClose:", "w"),
+            item("Save", "saveDocument:", "s"),
+            item("Save As…", "saveDocumentAs:", "s", [.command, .shift]),
+            item("Revert to Saved", "revertDocumentToSaved:"),
             .separator(),
-            item("Stampa…", "printDocument:", "p"),
+            item("Print…", "printDocument:", "p"),
         ]))
 
-        main.addItem(submenu("Modifica", [
-            item("Annulla", "zmdUndo:", "z"),
-            item("Ripeti", "zmdRedo:", "z", [.command, .shift]),
+        main.addItem(submenu("Edit", [
+            item("Undo", "zmdUndo:", "z"),
+            item("Redo", "zmdRedo:", "z", [.command, .shift]),
             .separator(),
-            item("Taglia", "cut:", "x"),
-            item("Copia", "copy:", "c"),
-            item("Incolla", "paste:", "v"),
-            item("Seleziona tutto", "selectAll:", "a"),
+            item("Cut", "cut:", "x"),
+            item("Copy", "copy:", "c"),
+            item("Paste", "paste:", "v"),
+            item("Select All", "selectAll:", "a"),
             .separator(),
-            item("Trova…", "zmdFind:", "f"),
-            item("Trova successivo", "zmdFindNext:", "g"),
-            item("Trova precedente", "zmdFindPrevious:", "g", [.command, .shift]),
+            item("Find…", "zmdFind:", "f"),
+            item("Find Next", "zmdFindNext:", "g"),
+            item("Find Previous", "zmdFindPrevious:", "g", [.command, .shift]),
         ]))
 
-        themeItems = [choice("Segui il sistema", "system", "chooseTheme:"),
-                      choice("Chiaro", "light", "chooseTheme:"),
-                      choice("Scuro", "dark", "chooseTheme:")]
-        fontItems = [choice("Senza grazie", "sans", "chooseFont:"),
-                     choice("Con grazie", "serif", "chooseFont:")]
-        let zoomEqual = item("Ingrandisci", "zmdZoomIn:", "=")
+        themeItems = [choice("Follow System", "system", "chooseTheme:"),
+                      choice("Light", "light", "chooseTheme:"),
+                      choice("Dark", "dark", "chooseTheme:")]
+        fontItems = [choice("Sans Serif", "sans", "chooseFont:"),
+                     choice("Serif", "serif", "chooseFont:")]
+        let zoomEqual = item("Zoom In", "zmdZoomIn:", "=")
         zoomEqual.isHidden = true // ⌘= come ⌘+ sulle tastiere americane
-        main.addItem(submenu("Vista", [
-            item("Mostra sorgente Markdown", "zmdToggleSource:", "u"),
+        main.addItem(submenu("View", [
+            item("Show Markdown Source", "zmdToggleSource:", "u"),
             .separator(),
-            item("Ingrandisci", "zmdZoomIn:", "+"),
+            item("Zoom In", "zmdZoomIn:", "+"),
             zoomEqual,
-            item("Riduci", "zmdZoomOut:", "-"),
-            item("Dimensioni reali", "zmdZoomReset:", "0"),
+            item("Zoom Out", "zmdZoomOut:", "-"),
+            item("Actual Size", "zmdZoomReset:", "0"),
             .separator(),
-            submenu("Tema", themeItems),
-            submenu("Carattere", fontItems),
+            submenu("Theme", themeItems),
+            submenu("Font", fontItems),
             .separator(),
-            item("Entra a schermo intero", "toggleFullScreen:", "f", [.command, .control]),
+            item("Enter Full Screen", "toggleFullScreen:", "f", [.command, .control]),
         ]))
 
-        let window = submenu("Finestra", [
-            item("Riduci a icona", "performMiniaturize:", "m"),
+        let window = submenu("Window", [
+            item("Minimize", "performMiniaturize:", "m"),
             item("Zoom", "performZoom:"),
             .separator(),
-            item("Porta tutto in primo piano", "arrangeInFront:"),
+            item("Bring All to Front", "arrangeInFront:"),
         ])
         NSApp.windowsMenu = window.submenu
         main.addItem(window)
 
-        let help = submenu("Aiuto", [item("Scorciatoie da tastiera", "showShortcuts:", "?", .command, target: self)])
+        let help = submenu("Help", [item("Keyboard Shortcuts", "showShortcuts:", "?", .command, target: self)])
         NSApp.helpMenu = help.submenu
         main.addItem(help)
         return main

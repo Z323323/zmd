@@ -92,7 +92,7 @@ const editor = new Editor({
     TaskItem.configure({ nested: true }),
     TableKit.configure({ table: { resizable: false } }),
     Image.configure({ inline: true, allowBase64: true }),
-    Placeholder.configure({ placeholder: 'Scrivi qualcosa…' }),
+    Placeholder.configure({ placeholder: 'Write something…' }),
     Markdown.configure({ indentation: { style: 'space', size: 2 } }),
     BubbleMenu.configure({
       element: bubble,
