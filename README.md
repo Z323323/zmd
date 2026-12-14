@@ -11,7 +11,7 @@
   <img src="docs/screenshot-dark.png" width="49%" alt="zmd, dark theme">
 </p>
 
-<p align="center"><b>Version 1.1.0</b> · Linux and macOS · <a href="CHANGELOG.md">What's new</a></p>
+<p align="center"><b>Version 1.1.1</b> · Linux and macOS · <a href="CHANGELOG.md">What's new</a></p>
 
 ## What it is
 
@@ -20,7 +20,7 @@ zmd opens a `.md` file and shows it already formatted, the way GitHub renders it
 What renders while you type (GitHub Flavored Markdown):
 
 - Headings, bold, italic, strikethrough, inline code, links, images, quotes, horizontal rules.
-- Lists, numbered lists and task lists, nested as deep as you like: press Tab (Shift+Tab to go back) or type `  - ` / `  1. ` at the start of an item. Numbers and round bullets at every level.
+- Lists, numbered lists and task lists, nested as deep as you like: press Tab (Shift+Tab to go back), or start a new item with `- ` / `1. ` (spaces before it are optional). Right after a list, a line starting with two or more spaces and `- ` / `1. ` becomes a sub-list of the last item, as on GitHub. Numbers and round bullets at every level.
 - Code blocks: write ```` ```python ```` (or ```` ```text ````, or just ```` ``` ````) and press Enter; ```` ``` ```` + Enter on the last line closes the block. Syntax highlighting for about 190 languages, as on GitHub (the less common ones load only when a document uses them).
 - Tables: a header row `| a | b |`, Enter, `|---|---|`, Enter. A `| x | y |` row typed right under a table adds a row.
 - Math (KaTeX): `$x^2$`, `` $`x^2`$ ``, `$$ … $$` and ```` ```math ```` blocks. Click a formula to edit its source.

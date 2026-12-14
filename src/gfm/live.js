@@ -271,10 +271,53 @@ function onListIndent(state, tr, $head, text) {
   const want = ordered ? schema.nodes.orderedList : schema.nodes.bulletList
   const $n = tr.selection.$head
   const list = $n.node(-2)
-  if (want && list.type !== want && list.childCount === 1) {
-    const attrs = ordered ? { start: parseInt(m[2], 10) } : null
-    tr.setNodeMarkup($n.before(-2), want, attrs)
+  const attrs = ordered ? { start: parseInt(m[2], 10) } : null
+  if (want && list.type !== want) {
+    if (list.childCount === 1) {
+      tr.setNodeMarkup($n.before(-2), want, attrs)
+    } else if ($n.index(-2) === list.childCount - 1) {
+      // la voce è finita in coda a un sotto-elenco dell'altro tipo: se ne
+      // fa un elenco a sé subito dopo
+      const offset = $n.pos - $n.before(-1)
+      const item = $n.node(-1)
+      const listEnd = $n.after(-2)
+      tr.delete($n.before(-1), $n.after(-1))
+      const at = listEnd - item.nodeSize
+      tr.insert(at, want.create(attrs, item))
+      tr.setSelection(TextSelection.create(tr.doc, at + 1 + offset))
+    }
   }
+  return true
+}
+
+// "  - " o "   1. " su una riga subito dopo un elenco: come su GitHub, la
+// riga diventa un sotto-elenco dell'ultima voce.
+function onIndentAfterList(state, tr, $head, text) {
+  const m = text.match(/^(?: {2,}|\t)([-*+]|\d{1,9}[.)])[  ]$/)
+  if (!m || $head.depth !== 1) return false
+  const index = $head.index(0)
+  const list = index > 0 ? state.doc.child(index - 1) : null
+  const { schema } = state
+  if (!list || (list.type !== schema.nodes.bulletList && list.type !== schema.nodes.orderedList)) return false
+  const ordered = /\d/.test(m[1])
+  const want = ordered ? schema.nodes.orderedList : schema.nodes.bulletList
+  const para = $head.parent
+  const item = schema.nodes.listItem.create(null, para.type.create(para.attrs, para.content.cut(text.length)))
+  const listEnd = $head.before() // fine dell'elenco = inizio del paragrafo
+  const last = list.lastChild
+  const lastEnd = listEnd - 1 // fine del contenuto dell'ultima voce + 1
+  tr.delete($head.before(), $head.after())
+  let caret
+  if (last.lastChild.type === want) {
+    const at = lastEnd - 2 // dentro il sotto-elenco esistente, dopo la sua ultima voce
+    tr.insert(at, item)
+    caret = at + 2
+  } else {
+    const at = lastEnd - 1 // in fondo all'ultima voce
+    tr.insert(at, want.create(ordered ? { start: parseInt(m[1], 10) } : null, item))
+    caret = at + 3
+  }
+  tr.setSelection(TextSelection.create(tr.doc, caret))
   return true
 }
 
@@ -285,7 +328,7 @@ function onSpace(state, tr, $head) {
   const { schema } = state
   const start = $head.start()
 
-  const h = text.match(/^(#{1,6})[  ]$/)
+  const h = text.match(/^ {0,3}(#{1,6})[  ]$/)
   if (h && schema.nodes.heading) {
     tr.delete(start, start + h[0].length)
     tr.setBlockType(start, start, schema.nodes.heading, { level: h[1].length })
@@ -294,15 +337,16 @@ function onSpace(state, tr, $head) {
 
   if (onTask(state, tr, $head, text)) return true
   if (onListIndent(state, tr, $head, text)) return true
+  if (onIndentAfterList(state, tr, $head, text)) return true
   // un marcatore all'inizio di una voce esistente senza voce precedente: resta testo
   if ($head.depth >= 2 && $head.node(-1).type.name === 'listItem' && $head.index(-1) === 0 &&
       /^\s*([-*+]|\d{1,9}[.)])[  ]$/.test(text)) return false
 
   let wrap = null, attrs = null
-  if (/^[-*+][  ]$/.test(text)) wrap = schema.nodes.bulletList
-  else if (/^>[  ]$/.test(text)) wrap = schema.nodes.blockquote
+  if (/^ {0,3}[-*+][  ]$/.test(text)) wrap = schema.nodes.bulletList
+  else if (/^ {0,3}>[  ]$/.test(text)) wrap = schema.nodes.blockquote
   else {
-    const o = text.match(/^(\d{1,9})[.)][  ]$/)
+    const o = text.match(/^ {0,3}(\d{1,9})[.)][  ]$/)
     if (o) { wrap = schema.nodes.orderedList; attrs = { start: +o[1] } }
   }
   if (!wrap) return false

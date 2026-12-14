@@ -45,9 +45,12 @@ ICONS="$HOME/.local/share/icons/hicolor/scalable/apps"
 BIN="$HOME/.local/bin"
 mkdir -p "$APPS" "$ICONS" "$BIN"
 chmod +x "$ZMD/zmd" "$ZMD/zmd.py"
-cp "$ZMD/data/zmd.svg" "$ICONS/zmd.svg"
+# a link, not a copy: the icon follows the repository after git pull
+rm -f "$ICONS/zmd.svg"
+ln -s "$ZMD/data/zmd.svg" "$ICONS/zmd.svg"
 sed "s|@ZMD@|$ZMD|g" "$ZMD/data/dev.zmd.Zmd.desktop" > "$APPS/dev.zmd.Zmd.desktop"
 ln -sf "$ZMD/zmd" "$BIN/zmd"
+touch "$HOME/.local/share/icons/hicolor"   # tell the desktop the icons changed
 gtk-update-icon-cache -q -t -f "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
 update-desktop-database -q "$APPS" 2>/dev/null || true
 echo "✓ zmd installed: app-grid entry \"zmd\" and command $BIN/zmd"

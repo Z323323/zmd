@@ -2,6 +2,16 @@
 
 All notable changes to zmd. The project follows [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-14
+
+### Fixed
+- Nested lists: `  1. ` or `  - ` right after a list (after leaving it) now becomes a sub-list of the last item, as GitHub reads it, instead of plain text; a numbered sub-list typed under an item that already has a bulleted one stays numbered.
+- Headings, lists and quotes may start with up to three spaces, as in GitHub.
+- `install.sh` links the icon instead of copying it, so it updates with the repository (run `install.sh` again once).
+
+### Changed
+- macOS: the find bar shows the number of matches, as on Linux.
+
 ## [1.1.0] - 2026-12-14
 
 ### Added

@@ -8,7 +8,7 @@
 import AppKit
 import WebKit
 
-let appVersion = "1.1.0"
+let appVersion = "1.1.1"
 let background: [String: NSColor] = [
     "light": NSColor(srgbRed: 0xfa / 255.0, green: 0xf9 / 255.0, blue: 0xf5 / 255.0, alpha: 1),
     "dark": NSColor(srgbRed: 0x26 / 255.0, green: 0x26 / 255.0, blue: 0x24 / 255.0, alpha: 1),
@@ -460,8 +460,25 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         config.backwards = backwards
         config.caseSensitive = false
         config.wraps = true
-        web.find(text, configuration: config) { [weak self] result in
-            self?.findLabel.stringValue = result.matchFound ? "" : "Nessun risultato"
+        web.find(text, configuration: config) { [weak self] _ in self?.countMatches(text) }
+    }
+
+    /// Numero di risultati, come nella versione Linux.
+    private func countMatches(_ text: String) {
+        let code = """
+        (() => {
+          const q = \(jsString(text)).toLowerCase()
+          const src = document.body.classList.contains('source')
+          const t = (src ? document.getElementById('source').value : document.querySelector('.tiptap').innerText).toLowerCase()
+          let n = 0, i = 0
+          while ((i = t.indexOf(q, i)) !== -1) { n++; i += q.length }
+          return n
+        })()
+        """
+        js(code) { [weak self] value in
+            guard let self = self, self.searchField.stringValue == text else { return }
+            let n = (value as? NSNumber)?.intValue ?? 0
+            self.findLabel.stringValue = n == 0 ? "Nessun risultato" : (n == 1 ? "1 risultato" : "\(n) risultati")
         }
     }
 
