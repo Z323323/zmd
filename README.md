@@ -84,7 +84,7 @@ npm ci && npm run build
 macos/build.sh --install    # → ~/Applications/zmd.app and a `zmd` command in ~/.local/bin
 ```
 
-Every push to `main` also builds `zmd-macos.zip` on GitHub Actions (tab *Actions* → *macOS* → *Artifacts*). That build has an ad hoc signature, not an Apple one: the first time, open it with right-click → *Open*, or run `xattr -dr com.apple.quarantine zmd.app`.
+Or download the ready-made app from [Releases](https://github.com/Z323323/zmd/releases/latest) (`zmd-<version>-macos.zip`, unzip and move `zmd.app` to Applications); every push to `main` also builds one on GitHub Actions (*Actions* → *macOS* → *Artifacts*). These builds have an ad hoc signature, not an Apple one: the first time, open it with right-click → *Open*, or run `xattr -dr com.apple.quarantine zmd.app`.
 
 On macOS the shortcuts use ⌘ instead of Ctrl, documents open in native windows (tabs, *Open Recent*, *Revert*), and theme, font and zoom are in the *Vista* menu.
 
