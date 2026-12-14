@@ -114,7 +114,8 @@ body.source #source { display: block; }
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.01em;
-  margin: 1.6em 0 0.5em;
+  /* margine contenuto: quando una riga diventa titolo non deve sembrare un a capo */
+  margin: 0.9em 0 0.4em;
 }
 .tiptap > h1:first-child, .tiptap > h2:first-child, .tiptap > h3:first-child { margin-top: 0; }
 .tiptap h1 { font-size: 1.75rem; }
@@ -181,6 +182,9 @@ body.source #source { display: block; }
 .tiptap li { margin: 0.25em 0; }
 .tiptap li > p { margin: 0; }
 .tiptap li > ul, .tiptap li > ol { margin: 0.25em 0; }
+/* a ogni livello: numeri (niente lettere o numeri romani) e punti pieni */
+.tiptap ol { list-style-type: decimal; }
+.tiptap ul:not([data-type="taskList"]) { list-style-type: disc; }
 .tiptap li::marker { color: var(--text-muted); }
 
 /* task list */
@@ -248,15 +252,131 @@ body.source #source { display: block; }
   pointer-events: none;
 }
 
-/* immagini */
+/* immagini (inline, come su GitHub) */
 .tiptap img {
-  display: block;
+  display: inline;
   max-width: 100%;
   height: auto;
-  border-radius: 0.5rem;
-  margin: 1em 0;
+  vertical-align: middle;
+  border-radius: 0.3rem;
 }
 .tiptap img.ProseMirror-selectednode { outline: 2px solid var(--link); outline-offset: 2px; }
+
+/* ---------- GFM: sintassi nascosta / rivelata vicino al cursore ---------- */
+.tiptap .zhide { display: none; }
+.tiptap .zsyntax { color: var(--text-faint); }
+.tiptap .zcomment { font-style: italic; }
+.tiptap .zemoji { font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+
+/* note a piè di pagina e definizioni di link */
+.tiptap .zfn-ref {
+  font-size: 0.75em;
+  vertical-align: super;
+  line-height: 0;
+  color: var(--link);
+}
+.tiptap .zfn-def { font-size: 0.875em; color: var(--text-muted); }
+.tiptap .zfn-label { color: var(--link); }
+.tiptap .zlink-def { font-family: var(--mono); font-size: 0.8em; color: var(--text-faint); }
+.tiptap .zreflink { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+
+/* HTML inline consentito da GitHub */
+.tiptap .zh-kbd {
+  font-family: var(--mono);
+  font-size: 0.8em;
+  padding: 0.1em 0.4em;
+  border: 0.5px solid var(--border-strong);
+  border-bottom-width: 1.5px;
+  border-radius: 0.35rem;
+  background: var(--bg-raised);
+  color: var(--text);
+}
+.tiptap .zh-sub { vertical-align: sub; font-size: 0.75em; line-height: 0; }
+.tiptap .zh-sup { vertical-align: super; font-size: 0.75em; line-height: 0; }
+.tiptap .zh-b, .tiptap .zh-strong { font-weight: 600; color: var(--text); }
+.tiptap .zh-i, .tiptap .zh-em, .tiptap .zh-cite, .tiptap .zh-dfn, .tiptap .zh-var { font-style: italic; }
+.tiptap .zh-s, .tiptap .zh-del, .tiptap .zh-strike { text-decoration: line-through; }
+.tiptap .zh-ins, .tiptap .zh-u { text-decoration: underline; }
+.tiptap .zh-mark { background: rgba(255, 212, 0, 0.35); color: inherit; border-radius: 0.15em; }
+.tiptap .zh-small { font-size: 0.85em; }
+.tiptap .zh-big { font-size: 1.2em; }
+.tiptap .zh-code, .tiptap .zh-tt, .tiptap .zh-samp { font-family: var(--mono); font-size: 0.875em; }
+.tiptap .zh-a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+.tiptap .zinline-img img { vertical-align: middle; }
+
+/* alert: > [!NOTE] ecc. */
+.tiptap blockquote.zalert { color: var(--text-body); border-left-color: var(--alert); }
+.tiptap .zalert-note { --alert: #0969da; }
+.tiptap .zalert-tip { --alert: #1a7f37; }
+.tiptap .zalert-important { --alert: #8250df; }
+.tiptap .zalert-warning { --alert: #9a6700; }
+.tiptap .zalert-caution { --alert: #cf222e; }
+html[data-theme="dark"] .tiptap .zalert-note { --alert: #4493f8; }
+html[data-theme="dark"] .tiptap .zalert-tip { --alert: #3fb950; }
+html[data-theme="dark"] .tiptap .zalert-important { --alert: #ab7df8; }
+html[data-theme="dark"] .tiptap .zalert-warning { --alert: #d29922; }
+html[data-theme="dark"] .tiptap .zalert-caution { --alert: #f85149; }
+.tiptap .zalert-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--alert);
+  font-weight: 600;
+  user-select: none;
+}
+.tiptap .zalert-marker { color: var(--alert); font-weight: 600; }
+
+/* blocchi con anteprima: ```math, $$, ```mermaid, HTML */
+.tiptap .zblock { position: relative; margin: 1em 0; }
+.tiptap .zblock > pre { margin: 0; }
+.tiptap .zlabel {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.7rem;
+  font: 500 11px/1 var(--sans);
+  color: var(--text-faint);
+  user-select: none;
+  pointer-events: none;
+  z-index: 1;
+}
+.tiptap .zblock[data-preview] > .zlabel { display: none; }
+.tiptap .zblock[data-preview].active > .zlabel { display: block; }
+.tiptap .zblock[data-type="htmlBlock"] > .zlabel { display: none; }
+.tiptap .zblock[data-type="htmlBlock"].active > .zlabel { display: block; }
+.tiptap .zblock:not([data-preview]) > .zpreview { display: none; }
+.tiptap .zblock[data-preview]:not(.active) > pre { display: none; }
+.tiptap .zpreview { overflow-x: auto; overflow-y: hidden; cursor: default; }
+.tiptap .zcollapsed { display: none; }
+.tiptap .zblock.zhtml-closing:not(.active) { display: none; }
+.tiptap .zblock[data-preview].active > .zpreview {
+  margin-top: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 0.5px dashed var(--border-strong);
+  border-radius: 0.6rem;
+}
+.tiptap .zblock[data-preview="math"] > .zpreview { text-align: center; padding: 0.25em 0; }
+.tiptap .zblock[data-preview="mermaid"] > .zpreview { text-align: center; }
+.tiptap .zblock[data-preview="mermaid"] svg { max-width: 100%; height: auto; }
+.tiptap .zpreview > :first-child { margin-top: 0; }
+.tiptap .zpreview > :last-child { margin-bottom: 0; }
+.tiptap .zpreview p { margin: 0.5em 0; }
+.tiptap .zpreview details { margin: 0.5em 0; }
+.tiptap .zpreview summary { cursor: pointer; }
+.tiptap .zpreview kbd {
+  font-family: var(--mono); font-size: 0.8em; padding: 0.1em 0.4em;
+  border: 0.5px solid var(--border-strong); border-bottom-width: 1.5px; border-radius: 0.35rem;
+}
+.tiptap .zpreview.zpreview-raw { font-family: var(--mono); font-size: 0.8rem; color: var(--text-faint); white-space: pre-wrap; }
+.tiptap .zpreview-empty { color: var(--text-faint); font-style: italic; font-size: 0.9em; }
+.tiptap .zblock[data-preview].active > pre { border-style: solid; }
+
+/* formule */
+.tiptap .zmath-inline { cursor: pointer; }
+.tiptap .zmath-inline.display { display: block; text-align: center; margin: 0.5em 0; }
+.tiptap .zmath-inline.ProseMirror-selectednode { outline: 2px solid var(--selection); border-radius: 0.2em; }
+.tiptap .zmath-error { color: var(--code-text); font-family: var(--mono); font-size: 0.85em; }
+.tiptap .katex { font-size: 1.1em; }
+.tiptap .katex-display { margin: 0.4em 0; }
 
 /* placeholder */
 .tiptap p.is-editor-empty:first-child::before {

@@ -24,7 +24,7 @@ except (ImportError, ValueError) as err:
 
 APP_ID = "dev.zmd.Zmd"
 APP_NAME = "zmd"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 HERE = os.path.dirname(os.path.realpath(__file__))
 WEB_INDEX = os.path.join(HERE, "web", "index.html")
 CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "zmd")
@@ -761,7 +761,7 @@ class ZmdApp(Adw.Application):
             application_icon="zmd",
             version=VERSION,
             comments="Editor Markdown minimale con rendering automatico.",
-            developer_name="Z323323 · oneshotted with Claude Code",
+            developer_name="Z323323",
             website="https://github.com/Z323323/zmd",
             license_type=Gtk.License.MIT_X11,
         )

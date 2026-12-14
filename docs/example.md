@@ -1,6 +1,6 @@
 # Weekly notes
 
-zmd renders Markdown **while you type**: no split preview, no *mode switching*. Just write `# `, `- ` or ``` and the text turns into a heading, a list or a code block. Links like [the repo](https://github.com/Z323323/zmd) stay clickable with Ctrl+click.
+zmd renders Markdown **while you type**, the way GitHub does: no split preview, no *mode switching*. Write `# ` and the line becomes a heading; write ```` ```python ```` and press Enter for a code block. Links like [the repo](https://github.com/Z323323/zmd) stay clickable with Ctrl+click.
 
 ## To do
 
@@ -21,3 +21,19 @@ def greet(name: str) -> str:
 | --- | --- |
 | Ctrl+S | Save |
 | Ctrl+U | Show Markdown source |
+
+## Math
+
+The area of a circle is $A = \pi r^2$, and
+
+$$
+\int_0^1 x^2\,dx = \frac{1}{3}
+$$
+
+> [!TIP]
+> Click a formula to edit it. Write `\#` for a literal # :sparkles:
+
+```mermaid
+graph LR
+  Write --> Render --> Save
+```

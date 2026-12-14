@@ -9,11 +9,49 @@ import { TableKit } from '@tiptap/extension-table'
 import Image from '@tiptap/extension-image'
 import { Placeholder } from '@tiptap/extensions'
 import BubbleMenu from '@tiptap/extension-bubble-menu'
-import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import { Markdown } from '@tiptap/markdown'
 import { common, createLowlight } from 'lowlight'
+import latex from 'highlight.js/lib/languages/latex'
+import { CodeBlock, MathBlockSyntax, HtmlBlock, MathInline, ReferenceDefs, InlineCode } from './gfm/nodes.js'
+import { LiveMarkdown } from './gfm/live.js'
+import { patchMarkdown } from './gfm/markdown-io.js'
+import { hooks, loadScript } from './gfm/util.js'
+import { rerenderThemed } from './gfm/render.js'
 
 const lowlight = createLowlight(common)
+lowlight.register({ latex })
+lowlight.registerAlias({ latex: ['math', 'tex'] })
+// Gli altri ~150 linguaggi di highlight.js stanno in vendor/hljs-all.js,
+// caricato solo la prima volta che un blocco usa un linguaggio non incluso.
+let allLanguages = null
+function loadAllLanguages() {
+  allLanguages ||= loadScript('vendor/hljs-all.js').then(() => {
+    const all = window.zmdHljsAll || {}
+    const missing = {}
+    for (const name in all) if (!lowlight.registered(name)) missing[name] = all[name]
+    lowlight.register(missing)
+    // ricolora i blocchi interessati (passo senza modifiche reali)
+    const tr = editor.state.tr
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === 'codeBlock' && node.attrs.language && lowlight.registered(node.attrs.language)) {
+        tr.setNodeMarkup(pos, undefined, node.attrs)
+      }
+      return !node.isTextblock
+    })
+    if (tr.docChanged) editor.view.dispatch(tr.setMeta('addToHistory', false).setMeta('preventUpdate', true))
+  }).catch((e) => console.error(e))
+}
+// Come GitHub: senza linguaggio (o con uno sconosciuto) niente colori a caso.
+const plainLowlight = {
+  highlight: (lang, code) => lowlight.highlight(lang, code),
+  highlightAuto: (code) => ({ type: 'root', children: [{ type: 'text', value: code }], data: {} }),
+  listLanguages: () => lowlight.listLanguages(),
+  registered: (lang) => {
+    if (lowlight.registered(lang)) return true
+    if (lang && !allLanguages) setTimeout(loadAllLanguages)
+    return false
+  },
+}
 
 function post(msg) {
   try { window.webkit.messageHandlers.zmd.postMessage(JSON.stringify(msg)) }
@@ -40,14 +78,20 @@ const editor = new Editor({
   extensions: [
     StarterKit.configure({
       codeBlock: false,
+      code: false,
       underline: false,
       link: { openOnClick: false, autolink: true, linkOnPaste: true },
     }),
-    CodeBlockLowlight.configure({ lowlight, defaultLanguage: null }),
+    CodeBlock.configure({ lowlight: plainLowlight, defaultLanguage: null }),
+    InlineCode,
+    MathBlockSyntax,
+    HtmlBlock,
+    MathInline,
+    ReferenceDefs,
     TaskList,
     TaskItem.configure({ nested: true }),
     TableKit.configure({ table: { resizable: false } }),
-    Image.configure({ inline: false, allowBase64: true }),
+    Image.configure({ inline: true, allowBase64: true }),
     Placeholder.configure({ placeholder: 'Scrivi qualcosa…' }),
     Markdown.configure({ indentation: { style: 'space', size: 2 } }),
     BubbleMenu.configure({
@@ -61,6 +105,7 @@ const editor = new Editor({
       },
     }),
     Shortcuts,
+    LiveMarkdown,
   ],
   content: '',
   contentType: 'markdown',
@@ -73,7 +118,7 @@ const editor = new Editor({
       const text = cb.getData('text/plain')
       if (html || !text) return false
       if (editor.isActive('codeBlock')) return false
-      if (!/(^|\n)\s{0,3}(#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s|```|\|)|\*\*|__|\[[^\]]*\]\(/.test(text)) return false
+      if (!/(^|\n)\s{0,3}(#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s|```|~~~|\$\$|<|\|)|\*\*|__|~~|\$[^\s$]|\[[^\]]*\]\(/.test(text)) return false
       editor.commands.insertContent(text, { contentType: 'markdown' })
       return true
     },
@@ -88,8 +133,28 @@ const editor = new Editor({
   },
 })
 
+patchMarkdown(editor)
+
+// ProseMirror, su WebKit (che considera Safari), ignora Invio se arriva entro
+// 200 ms dalla fine di una composizione (pensato per gli IME giapponesi).
+// In WebKitGTK con IBus anche caratteri come "#" con AltGr passano da una
+// composizione: Invio finiva al browser, che duplicava il titolo o perdeva
+// l'a capo. Qui lo si esegue comunque con i comandi dell'editor.
+// Solo su Linux: sul Safari vero (macOS) quel ritardo serve davvero agli IME.
+const isMac = /Mac/.test(navigator.platform)
+if (!isMac) document.getElementById('editor').addEventListener('keydown', (e) => {
+  const view = editor.view
+  if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.altKey || e.metaKey) return
+  if (!view.hasFocus() || !(view.input && view.input.compositionEndedAt > Date.now() - 200)) return
+  e.preventDefault()
+  view.domObserver.forceFlush()
+  editor.commands.keyboardShortcut(e.shiftKey ? 'Shift-Enter' : 'Enter')
+}, true)
+hooks.openLink = (href) => post({ type: 'open-link', href })
+
 // ---------- stato documento ----------
 let baseline = ''
+let baselineDoc = null // documento salvato: confronto diretto, senza serializzare
 let dirty = false
 let source = false
 let timer = null
@@ -119,7 +184,7 @@ function currentMarkdown() {
 }
 
 function checkDirty() {
-  const d = currentMarkdown() !== baseline
+  const d = (!source && baselineDoc) ? !editor.state.doc.eq(baselineDoc) : currentMarkdown() !== baseline
   if (d !== dirty) { dirty = d; post({ type: 'dirty', value: d }) }
 }
 function scheduleCheck() {
@@ -203,6 +268,7 @@ window.zmd = {
     else {
       editor.commands.setContent(md, { contentType: 'markdown', emitUpdate: false })
       baseline = currentMarkdown()
+      baselineDoc = editor.state.doc
     }
     dirty = false
     window.scrollTo(0, 0)
@@ -216,10 +282,17 @@ window.zmd = {
   },
   markSaved() {
     baseline = currentMarkdown()
+    baselineDoc = source ? null : editor.state.doc
     dirty = false
     return true
   },
-  setTheme(t) { document.documentElement.dataset.theme = t; return true },
+  setTheme(t) {
+    if (document.documentElement.dataset.theme !== t) {
+      document.documentElement.dataset.theme = t
+      rerenderThemed()
+    }
+    return true
+  },
   setFont(f) { document.documentElement.dataset.font = f; return true },
   setSource(on) {
     if (on === source) return source
@@ -236,7 +309,7 @@ window.zmd = {
       const md = sourceEl.value
       const wasBaseline = md === baseline
       editor.commands.setContent(md, { contentType: 'markdown', emitUpdate: false })
-      if (wasBaseline) { source = false; baseline = currentMarkdown() }
+      if (wasBaseline) { source = false; baseline = currentMarkdown(); baselineDoc = editor.state.doc }
       source = false
       document.body.classList.remove('source')
       editor.commands.focus()
@@ -245,6 +318,15 @@ window.zmd = {
     return source
   },
   focus() { source ? sourceEl.focus() : editor.commands.focus(); return true },
+  undo() { source ? document.execCommand('undo') : editor.commands.undo(); return true },
+  redo() { source ? document.execCommand('redo') : editor.commands.redo(); return true },
+}
+
+// Su macOS i suggerimenti mostrano ⌘ ⌥ ⇧ invece di Ctrl/Alt/Shift
+if (isMac) {
+  for (const b of document.querySelectorAll('#bubble [title]')) {
+    b.title = b.title.replace('Ctrl+', '⌘').replace('Alt+', '⌥').replace('Shift+', '⇧')
+  }
 }
 
 // Tab nel sorgente inserisce spazi
