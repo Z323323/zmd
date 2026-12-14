@@ -1,0 +1,4 @@
+#!/bin/sh
+# Starts zmd detached from the terminal.
+HERE="$(dirname "$(readlink -f "$0")")"
+setsid /usr/bin/python3 "$HERE/zmd.py" "$@" >/dev/null 2>&1 &

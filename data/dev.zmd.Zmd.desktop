@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=zmd
+GenericName=Editor Markdown
+Comment=Editor Markdown minimale con rendering automatico
+Exec=/usr/bin/python3 @ZMD@/zmd.py %F
+Icon=zmd
+Terminal=false
+Categories=Utility;TextEditor;GTK;
+MimeType=text/markdown;text/x-markdown;
+Keywords=markdown;md;editor;note;
+StartupNotify=true
+StartupWMClass=dev.zmd.Zmd
+DBusActivatable=false
+Actions=new-window;
+
+[Desktop Action new-window]
+Name=Nuovo documento
+Exec=/usr/bin/python3 @ZMD@/zmd.py

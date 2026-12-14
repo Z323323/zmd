@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="light" data-font="sans">
+<head>
+<meta charset="utf-8">
+<base id="base" href="">
+<title>zmd</title>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<main id="page">
+  <div id="editor"></div>
+  <textarea id="source" spellcheck="false"></textarea>
+</main>
+<div id="bubble" class="bubble">
+  <button data-a="bold" title="Grassetto (Ctrl+B)"><b>B</b></button>
+  <button data-a="italic" title="Corsivo (Ctrl+I)"><i>I</i></button>
+  <button data-a="strike" title="Barrato"><s>S</s></button>
+  <button data-a="code" title="Codice (Ctrl+E)"><span class="mono">&lt;/&gt;</span></button>
+  <button data-a="link" title="Link (Ctrl+K)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+  </button>
+  <span class="sep"></span>
+  <button data-a="h1" title="Titolo 1 (Ctrl+Alt+1)">H1</button>
+  <button data-a="h2" title="Titolo 2 (Ctrl+Alt+2)">H2</button>
+  <button data-a="h3" title="Titolo 3 (Ctrl+Alt+3)">H3</button>
+  <button data-a="quote" title="Citazione (Ctrl+Shift+B)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M4 11.5C4 8 6 5.5 9.5 5l.5 1.6C8 7.3 7.2 8.6 7.1 10H10v8H4v-6.5zm10 0C14 8 16 5.5 19.5 5l.5 1.6c-2 .7-2.8 2-2.9 3.4H20v8h-6v-6.5z"/></svg>
+  </button>
+</div>
+<div id="linkbox" class="bubble linkbox"><input type="text" placeholder="Incolla o scrivi un link e premi Invio"></div>
+<script src="editor.js"></script>
+</body>
+</html>
