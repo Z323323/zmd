@@ -12,7 +12,7 @@ All notable changes to zmd. The project follows [Semantic Versioning](https://se
 - Formatting no longer depends on the order you type in: `_`, `*`, `**`, `~~` and backticks pair up whichever delimiter is typed first, so adding `_` before and after an existing word always makes it italic.
 - Block syntax completed without Enter is converted when the cursor leaves the line: a `|---|` row inserted under a header row (the rows below become the table body), `---`, `$$x$$`, and headings, lists or quotes left as text.
 - `-`, `*`, `+`, `>` and `1.` typed in front of existing text that starts with a space turn the line into a list or quote.
-- macOS screenshots in the README, taken on a real Mac by GitHub Actions.
+- GitHub Actions takes screenshots of the macOS app on a real Mac.
 
 ## [1.1.1] - 2026-12-14
 

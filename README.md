@@ -86,11 +86,6 @@ It downloads the latest version and refreshes the installed app. Close every zmd
 
 The macOS version is a native app (AppKit, Swift) that runs the same editor in the system WebKit: no Python, nothing to install besides the app. It needs macOS 12 or later and runs on Apple Silicon and Intel.
 
-<p align="center">
-  <img src="docs/screenshot-macos-light.png" width="49%" alt="zmd on macOS, light theme">
-  <img src="docs/screenshot-macos-dark.png" width="49%" alt="zmd on macOS, dark theme">
-</p>
-
 ### Download
 
 Get `zmd-<version>-macos.zip` from [Releases](https://github.com/Z323323/zmd/releases/latest), unzip it and move `zmd.app` to Applications. The app has an ad hoc signature, not an Apple one: the first time, open it with right-click → *Open*, or run `xattr -dr com.apple.quarantine zmd.app`.
