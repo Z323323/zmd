@@ -13,7 +13,7 @@
   <img src="docs/screenshot-dark.png" width="49%" alt="zmd on Linux, dark theme">
 </p>
 
-## What it is
+## What It Is
 
 zmd opens a `.md` file and shows it already formatted, the way GitHub renders it. You edit the formatted text directly: there is no split preview, and the file is saved back as the same plain Markdown.
 
@@ -39,7 +39,7 @@ Around the editor:
 - Fast: typing costs about 0.3 ms per key on a normal document. All editing runs in the system web engine; the native shell only opens and saves files.
 - Built with GTK 4 + libadwaita on Linux and AppKit on macOS, plus the system WebKit and TipTap/ProseMirror for the editor. No Electron.
 
-### Keyboards and input methods
+### Keyboards and Input Methods
 
 Markdown is recognised from the text that reaches the document, not from which keys were pressed, so it works with any keyboard layout. zmd handles the cases that trip up other editors on Linux: characters typed with AltGr (such as `#` on Italian keyboards), dead keys (French `^`, German accents, US‑International) and input methods such as IBus. It is tested with the Italian layout; US, UK, French, German, Spanish and other layouts work the same way.
 
@@ -95,7 +95,7 @@ The macOS version is a native app (AppKit, Swift) that runs the same editor in t
 
 Get `zmd-<version>-macos.zip` from [Releases](https://github.com/Z323323/zmd/releases/latest), unzip it and move `zmd.app` to Applications. The app has an ad hoc signature, not an Apple one: the first time, open it with right-click → *Open*, or run `xattr -dr com.apple.quarantine zmd.app`.
 
-### Build from source and update
+### Build from Source and Update
 
 With the Xcode Command Line Tools (`xcode-select --install`):
 
@@ -123,7 +123,7 @@ python3 ~/zmd/zmd.py notes.md
 
 Files can also be opened from the file manager (Open With → zmd) or dragged onto the window.
 
-### Tab completion by hand
+### Tab Completion by Hand
 
 If you prefer not to let `install.sh` touch your shell config, add one line yourself and open a new terminal.
 
@@ -179,7 +179,7 @@ Every push to `main` builds the macOS app on GitHub Actions (*Actions* → *macO
 
 Agents working on this repository: see [AGENTS.md](AGENTS.md).
 
-## Contributing and reporting bugs
+## Contributing and Reporting Bugs
 
 - **Bug or request:** open an [issue](https://github.com/Z323323/zmd/issues/new). For a bug, say what you typed, what you expected and what happened, plus your distribution (or macOS version) and keyboard layout.
 - **Fix or improvement:** fork the repository, make the change on a branch and open a [pull request](https://github.com/Z323323/zmd/pulls). Edit `src/`, run `npm run build`, and commit `src/` and `web/` together (see [AGENTS.md](AGENTS.md)).
