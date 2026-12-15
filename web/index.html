@@ -1,8 +1,17 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light" data-font="sans">
+<html lang="en" data-theme="light" data-font="sans" class="zloading">
 <head>
 <meta charset="utf-8">
 <base id="base" href="">
+<script>
+// Tema e carattere arrivano nell'indirizzo (#theme=dark&font=serif): si
+// applicano prima del primo disegno, così la finestra non cambia colore.
+(function () {
+  var p = new URLSearchParams(location.hash.slice(1)), d = document.documentElement
+  if (p.get('theme')) d.dataset.theme = p.get('theme')
+  if (p.get('font')) d.dataset.font = p.get('font')
+})()
+</script>
 <title>zmd</title>
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="editor.css">

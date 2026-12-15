@@ -2,6 +2,11 @@
 
 All notable changes to zmd. The project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-15
+
+### Fixed
+- No more flash when a window opens: the editor starts directly in the chosen theme (dark or light) and font, and the document fades in once it is loaded. Linux and macOS.
+
 ## [1.2.0] - 2026-12-14
 
 ### Changed

@@ -65,6 +65,9 @@ html, body {
 
 ::selection { background: var(--selection); }
 
+/* all'apertura il contenuto compare con una breve dissolvenza, già nel tema giusto */
+html.zloading #page { opacity: 0; }
+#page { transition: opacity 0.14s ease-out; }
 #page {
   min-height: 100vh;
   padding: 40px 48px 40vh;

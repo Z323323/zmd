@@ -24,7 +24,7 @@ except (ImportError, ValueError) as err:
 
 APP_ID = "dev.zmd.Zmd"
 APP_NAME = "zmd"
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 HERE = os.path.dirname(os.path.realpath(__file__))
 WEB_INDEX = os.path.join(HERE, "web", "index.html")
 CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "zmd")
@@ -123,7 +123,6 @@ class ZmdWindow(Adw.ApplicationWindow):
         self.web.set_vexpand(True)
         self.web.connect("decide-policy", self.on_decide_policy)
         self.web.connect("context-menu", self.on_context_menu)
-        self.web.load_uri(GLib.filename_to_uri(WEB_INDEX))
 
         # ---- Header bar ----
         self.wtitle = Adw.WindowTitle(title="Untitled", subtitle="")
@@ -207,6 +206,9 @@ class ZmdWindow(Adw.ApplicationWindow):
 
         self.connect("close-request", self.on_close_request)
         self.apply_theme()
+        # tema e carattere già nell'indirizzo: la pagina nasce con i colori giusti
+        theme = "dark" if Adw.StyleManager.get_default().get_dark() else "light"
+        self.web.load_uri(f"{GLib.filename_to_uri(WEB_INDEX)}#theme={theme}&font={s['font']}")
 
         if path:
             self.load_file(path)

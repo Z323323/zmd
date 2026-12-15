@@ -8,7 +8,7 @@
 import AppKit
 import WebKit
 
-let appVersion = "1.2.0"
+let appVersion = "1.2.1"
 let background: [String: NSColor] = [
     "light": NSColor(srgbRed: 0xfa / 255.0, green: 0xf9 / 255.0, blue: 0xf5 / 255.0, alpha: 1),
     "dark": NSColor(srgbRed: 0x26 / 255.0, green: 0x26 / 255.0, blue: 0x24 / 255.0, alpha: 1),
@@ -215,7 +215,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         buildLayout(window)
         window.center()
         applyTheme()
-        web.loadFileURL(indexURL, allowingReadAccessTo: URL(fileURLWithPath: "/"))
+        loadPage()
     }
 
     required init?(coder: NSCoder) { fatalError("non usato") }
@@ -372,7 +372,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         // il motore web si è chiuso: si ricarica l'ultima versione nota
         ready = false
         pending = markdownDocument?.text ?? ""
-        web.loadFileURL(indexURL, allowingReadAccessTo: URL(fileURLWithPath: "/"))
+        loadPage()
+    }
+
+    /// Tema e carattere vanno nell'indirizzo: la pagina nasce con i colori giusti, senza lampi.
+    private func loadPage() {
+        let dark = window?.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        var parts = URLComponents(url: indexURL, resolvingAgainstBaseURL: false)!
+        parts.fragment = "theme=\(dark ? "dark" : "light")&font=\(Settings.font)"
+        web.loadFileURL(parts.url ?? indexURL, allowingReadAccessTo: URL(fileURLWithPath: "/"))
     }
 
     // MARK: avvisi

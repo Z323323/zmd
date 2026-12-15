@@ -273,6 +273,7 @@ window.zmd = {
     dirty = false
     window.scrollTo(0, 0)
     if (!source) editor.commands.focus('start')
+    reveal()
     return true
   },
   getMarkdown() {
@@ -347,4 +348,10 @@ document.getElementById('page').addEventListener('mousedown', (e) => {
   }
 })
 
+// Mostra la pagina al primo documento caricato (o subito dopo, se la finestra è vuota)
+function reveal() {
+  if (!document.documentElement.classList.contains('zloading')) return
+  requestAnimationFrame(() => document.documentElement.classList.remove('zloading'))
+}
 post({ type: 'ready' })
+setTimeout(reveal, 250)
