@@ -8,7 +8,7 @@
 import AppKit
 import WebKit
 
-let appVersion = "1.2.3"
+let appVersion = "1.2.4"
 let background: [String: NSColor] = [
     "light": NSColor(srgbRed: 0xfa / 255.0, green: 0xf9 / 255.0, blue: 0xf5 / 255.0, alpha: 1),
     "dark": NSColor(srgbRed: 0x26 / 255.0, green: 0x26 / 255.0, blue: 0x24 / 255.0, alpha: 1),

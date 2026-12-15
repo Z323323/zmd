@@ -6,8 +6,10 @@ in web/). Tutto ciò che serve è già nell'immagine di Fedora Silverblue.
 """
 
 import json
+import math
 import os
 import sys
+import time
 
 try:
     import gi
@@ -24,7 +26,7 @@ except (ImportError, ValueError) as err:
 
 APP_ID = "dev.zmd.Zmd"
 APP_NAME = "zmd"
-VERSION = "1.2.3"
+VERSION = "1.2.4"
 HERE = os.path.dirname(os.path.realpath(__file__))
 WEB_INDEX = os.path.join(HERE, "web", "index.html")
 CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "zmd")
@@ -89,6 +91,101 @@ window.zmd searchbar > revealer > box { border-bottom: 1px solid alpha(currentCo
 """
 
 
+class FlingFix:
+    """Rimette in moto lo scorrimento a inerzia che WebKitGTK perde.
+
+    Quando le dita lasciano il touchpad mentre si muovono ancora, l'evento di
+    fine scorrimento porta con sé un ultimo spostamento. GtkEventControllerScroll
+    lo passa a WebKit due volte: come movimento (che WebKit, vedendo il flag di
+    fine, tratta già come fine gesto e avvia l'inerzia) e subito dopo come
+    "scroll-end" senza spostamento, che ferma l'inerzia appena partita e la
+    riavvia a velocità zero. Il testo si blocca. Solo in quel caso zmd calcola la
+    velocità come WebKit (ScrollAnimationKinetic: ultimi 150 ms, decelerazione
+    esponenziale con attrito 4) e fa scorrere la pagina da JS. Tutti gli altri
+    scorrimenti restano di WebKit.
+    """
+
+    FRICTION = 4.0
+    WINDOW_MS = 150
+    GTK_MULTIPLIER = 2.5  # WebKitWebViewBase: delta di precisione × 2.5
+
+    def __init__(self, web):
+        self.web = web
+        self.hist = []  # (ms, dy) del gesto in corso
+        self.prev = None  # (inizio, velocità) dell'ultima inerzia di WebKit
+        self.prev_at_start = None
+        self.ours_until = 0.0
+        c = Gtk.EventControllerLegacy()
+        c.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        c.connect("event", self.on_event)
+        web.add_controller(c)
+
+    def stop_ours(self):
+        if self.ours_until > time.monotonic():
+            self.ours_until = 0.0
+            self.web.evaluate_javascript("zmd.stopFling()", -1, None, None, None, None, None)
+
+    def decayed(self, prev):
+        # velocità residua dell'inerzia precedente (PerAxisData::animateScroll)
+        if not prev:
+            return 0.0
+        v = prev[1] * math.exp(-self.FRICTION * (time.monotonic() - prev[0]))
+        return v if abs(v) >= 1 else 0.0
+
+    @staticmethod
+    def accumulate(v, prev):
+        # ScrollAnimationKinetic::startAnimatedScrollWithInitialVelocity
+        if prev and math.copysign(1, v) == math.copysign(1, prev) and abs(v) >= abs(prev * 0.33):
+            lo, hi = prev * 0.33, prev * 1.0
+            v += prev * min((v - lo) / (hi - lo), 6.0)
+        return v
+
+    def on_event(self, ctrl, event):
+        ev = event or ctrl.get_current_event()  # PyGObject non sempre passa il GdkEvent
+        if ev is None:
+            return False
+        etype = ev.get_event_type()
+        if etype == Gdk.EventType.TOUCHPAD_HOLD:
+            # dita appoggiate: WebKit ferma l'inerzia e ne dimentica la velocità
+            if ev.get_gesture_phase() == Gdk.TouchpadGesturePhase.BEGIN:
+                self.stop_ours()
+                self.prev = None
+                self.hist = []
+            return False
+        if etype != Gdk.EventType.SCROLL:
+            return False
+        self.stop_ours()
+        if ev.get_direction() != Gdk.ScrollDirection.SMOOTH or ev.get_unit() != Gdk.ScrollUnit.SURFACE:
+            self.hist, self.prev = [], None
+            return False
+        _dx, dy = ev.get_deltas()
+        if not self.hist:
+            self.prev_at_start = self.decayed(self.prev)
+        self.hist.append((ev.get_time(), dy))
+        if not ev.is_stop():
+            return False
+        hist, self.hist = self.hist, []
+        last = hist[-1][0]
+        recent = [(t, d) for t, d in hist if last - t <= self.WINDOW_MS]
+        dt = (last - recent[0][0]) / 1000
+        v = sum(d for _t, d in recent) * self.GTK_MULTIPLIER / dt if dt > 0 else 0.0
+        if dy == 0 or not v:
+            # fine gesto normale: l'inerzia è di WebKit (che ricorda la velocità
+            # prima dell'accumulo, per il gesto successivo)
+            self.prev = (time.monotonic(), v) if v else None
+            return False
+        v = self.accumulate(v, self.prev_at_start)
+        # inerzia annullata da WebKit: la fa zmd, in px CSS
+        self.prev = None  # WebKit ora ricorda velocità zero
+        self.ours_until = time.monotonic() + math.log(max(abs(v), 2)) / self.FRICTION
+        css_v = v / self.web.get_zoom_level()
+        if os.environ.get("ZMD_DEBUG"):
+            print(f"zmd: fling resumed, {v:.0f} px/s", file=sys.stderr)
+        GLib.idle_add(lambda: self.web.evaluate_javascript(
+            f"zmd.fling({css_v:.1f})", -1, None, None, None, None, None) and False)
+        return False
+
+
 class ZmdWindow(Adw.ApplicationWindow):
     def __init__(self, app, path=None):
         super().__init__(application=app)
@@ -123,6 +220,7 @@ class ZmdWindow(Adw.ApplicationWindow):
         self.web.set_vexpand(True)
         self.web.connect("decide-policy", self.on_decide_policy)
         self.web.connect("context-menu", self.on_context_menu)
+        self.fling_fix = FlingFix(self.web)
 
         # ---- Header bar ----
         self.wtitle = Adw.WindowTitle(title="Untitled", subtitle="")

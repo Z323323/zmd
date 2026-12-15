@@ -2,6 +2,11 @@
 
 All notable changes to zmd. The project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.4] - 2026-12-15
+
+### Fixed
+- Linux: a quick two-finger flick on the touchpad no longer sometimes stops dead when you lift your fingers. When the fingers left the touchpad while still moving, WebKitGTK started the glide and cancelled it a moment later. zmd now resumes it with WebKit's own speed and slowdown, and touching the touchpad, clicking or typing still stops it. Other scrolling is unchanged. macOS was not affected.
+
 ## [1.2.3] - 2026-12-15
 
 ### Fixed

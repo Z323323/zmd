@@ -329,9 +329,38 @@ window.zmd = {
     return source
   },
   focus() { source ? sourceEl.focus() : editor.commands.focus(); return true },
+  // Inerzia del touchpad che WebKitGTK annulla (vedi FlingFix in zmd.py): stessa
+  // curva di ScrollAnimationKinetic, posizione = inizio + v/4·(1 − e^(−4t))
+  fling(v) { startFling(v); return true },
+  stopFling() { stopFling(); return true },
   undo() { source ? document.execCommand('undo') : editor.commands.undo(); return true },
   redo() { source ? document.execCommand('redo') : editor.commands.redo(); return true },
 }
+
+let flingFrame = 0
+function stopFling() {
+  if (flingFrame) cancelAnimationFrame(flingFrame)
+  flingFrame = 0
+}
+function startFling(v) {
+  stopFling()
+  const friction = 4
+  const y0 = scrollY
+  let t0 = null, last = y0
+  const step = (now) => {
+    if (t0 === null) t0 = now
+    const t = (now - t0) / 1000
+    const decay = Math.exp(-friction * t)
+    const max = document.scrollingElement.scrollHeight - innerHeight
+    const y = Math.min(max, Math.max(0, y0 + v / friction * (1 - decay)))
+    scrollTo(scrollX, y)
+    const ended = Math.abs(v * decay) < 1 || (t > 0 && Math.abs(y - last) < 0.5) || (v < 0 ? y <= 0 : y >= max)
+    last = y
+    flingFrame = ended ? 0 : requestAnimationFrame(step)
+  }
+  flingFrame = requestAnimationFrame(step)
+}
+for (const ev of ['mousedown', 'keydown', 'touchstart']) addEventListener(ev, stopFling, { capture: true, passive: true })
 
 // Su macOS i suggerimenti mostrano ⌘ ⌥ ⇧ invece di Ctrl/Alt/Shift
 if (isMac) {

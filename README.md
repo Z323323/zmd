@@ -6,7 +6,7 @@
 
 <p align="center">A minimal Markdown editor for Linux and macOS that renders while you type, styled after Claude's built-in Markdown editor.</p>
 
-<p align="center"><b>Version 1.2.3</b> · Linux and macOS · <a href="CHANGELOG.md">What's new</a></p>
+<p align="center"><b>Version 1.2.4</b> · Linux and macOS · <a href="CHANGELOG.md">What's new</a></p>
 
 <p align="center">
   <img src="docs/screenshot-light.png" width="49%" alt="zmd on Linux, light theme">
