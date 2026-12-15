@@ -41,6 +41,9 @@ jobs:
             pkill -x zmd || true
             sleep 3
           done
+          echo "--- loadFileURL probe"
+          swiftc -o build/probe tools/mac-loadfile-test.swift -framework AppKit -framework WebKit
+          for v in A B C D; do build/probe $v "$PWD/build/zmd.app/Contents/Resources/web/index.html" 2>&1 | grep -E "variant|reason|is not" | head -3; done
           echo "--- direct launch"
           build/zmd.app/Contents/MacOS/zmd "$PWD/docs/example.md" > build/direct.log 2>&1 &
           sleep 10
