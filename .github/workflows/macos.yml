@@ -43,7 +43,8 @@ jobs:
           done
           echo "--- loadFileURL probe"
           swiftc -o build/probe tools/mac-loadfile-test.swift -framework AppKit -framework WebKit
-          for v in A B C D; do build/probe $v "$PWD/build/zmd.app/Contents/Resources/web/index.html" 2>&1 | grep -E "variant|reason|is not" | head -3; done
+          sudo log config --mode "private_data:on" || true
+          for v in A E1 E2; do build/probe $v "$PWD/build/zmd.app/Contents/Resources/web/index.html" 2>&1 | grep -E "variant|reason|is not" | head -3; done
           echo "--- direct launch"
           build/zmd.app/Contents/MacOS/zmd "$PWD/docs/example.md" > build/direct.log 2>&1 &
           sleep 10
@@ -52,7 +53,7 @@ jobs:
           pkill -x zmd || true
           cat build/direct.log
           echo "--- system log"
-          /usr/bin/log show --last 3m --style compact --predicate 'process == "zmd"' | grep -viE "TSM|HIToolbox|AppleEvent|LaunchServices.*(debug)" | tail -60 || true
+          /usr/bin/log show --last 3m --style compact --predicate 'process == "zmd"' | grep -iE "exception|reason|not a file|invalid" | head -20 || true
       - uses: actions/upload-artifact@v4
         with:
           name: macos-screenshots

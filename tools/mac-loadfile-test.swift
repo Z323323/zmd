@@ -9,11 +9,21 @@ parts.fragment = "theme=dark&font=sans"
 let withHash = parts.url!
 print("variant \(variant): url=\(withHash.absoluteString) isFile=\(withHash.isFileURL)")
 let app = NSApplication.shared
-let web = WKWebView(frame: .zero)
+let config = WKWebViewConfiguration()
+if variant.hasPrefix("E") {
+    if config.preferences.responds(to: Selector(("_setAllowFileAccessFromFileURLs:"))) {
+        config.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
+    }
+    if variant == "E2", config.responds(to: Selector(("_setAllowUniversalAccessFromFileURLs:"))) {
+        config.setValue(true, forKey: "allowUniversalAccessFromFileURLs")
+    }
+}
+let web = WKWebView(frame: .zero, configuration: config)
 switch variant {
 case "A": web.loadFileURL(index, allowingReadAccessTo: URL(fileURLWithPath: "/"))
 case "B": web.loadFileURL(withHash, allowingReadAccessTo: URL(fileURLWithPath: "/"))
 case "C": web.loadFileURL(withHash, allowingReadAccessTo: index.deletingLastPathComponent())
+case "E1", "E2": web.loadFileURL(withHash, allowingReadAccessTo: URL(fileURLWithPath: "/"))
 default: web.loadFileURL(index, allowingReadAccessTo: FileManager.default.homeDirectoryForCurrentUser)
 }
 print("variant \(variant): ok")
