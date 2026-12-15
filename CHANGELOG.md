@@ -2,6 +2,11 @@
 
 All notable changes to zmd. The project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.3] - 2026-12-15
+
+### Fixed
+- The text cursor is always as tall as the text you are typing. WebKit drew it as tall as the whole line spacing on every wrapped line of a paragraph, taller than in a heading, so after clicking a heading it seemed to keep the heading's size. zmd now draws its own cursor, sized to the character at the cursor, in the editor and in the raw Markdown view. Linux and macOS.
+
 ## [1.2.2] - 2026-12-15
 
 ### Fixed

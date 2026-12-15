@@ -17,6 +17,8 @@ import { LiveMarkdown } from './gfm/live.js'
 import { patchMarkdown } from './gfm/markdown-io.js'
 import { hooks, loadScript } from './gfm/util.js'
 import { rerenderThemed } from './gfm/render.js'
+import { setupCaret, updateCaret } from './caret.js'
+import { TextSelection } from '@tiptap/pm/state'
 
 const lowlight = createLowlight(common)
 lowlight.register({ latex })
@@ -160,6 +162,14 @@ let source = false
 let timer = null
 const sourceEl = document.getElementById('source')
 
+// cursore alto quanto il carattere, non quanto la riga (vedi caret.js)
+setupCaret({
+  prose: editor.view.dom,
+  source: sourceEl,
+  allowed: () => editor.state.selection instanceof TextSelection && editor.state.selection.empty,
+})
+editor.on('transaction', updateCaret)
+
 // Il serializzatore lascia a volte 2+ righe vuote (es. attorno alle tabelle):
 // le riduce a una, senza toccare il contenuto dei blocchi di codice.
 function tidy(md) {
@@ -294,7 +304,7 @@ window.zmd = {
     }
     return true
   },
-  setFont(f) { document.documentElement.dataset.font = f; return true },
+  setFont(f) { document.documentElement.dataset.font = f; updateCaret(); return true },
   setSource(on) {
     if (on === source) return source
     if (on) {
