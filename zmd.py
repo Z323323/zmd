@@ -26,7 +26,7 @@ except (ImportError, ValueError) as err:
 
 APP_ID = "dev.zmd.Zmd"
 APP_NAME = "zmd"
-VERSION = "1.2.4"
+VERSION = "1.2.5"
 HERE = os.path.dirname(os.path.realpath(__file__))
 WEB_INDEX = os.path.join(HERE, "web", "index.html")
 CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "zmd")
@@ -647,8 +647,16 @@ class ZmdWindow(Adw.ApplicationWindow):
         self.app.settings["zoom"] = round(z, 2)
 
     def print_doc(self):
-        op = WebKit.PrintOperation.new(self.web)
-        op.run_dialog(self)
+        # formule e diagrammi fuori dallo schermo si disegnano solo quando
+        # servono: prima di stampare si disegna tutto
+        def done(web, res):
+            try:
+                web.call_async_javascript_function_finish(res)
+            except GLib.Error as e:
+                print(f"zmd: renderAll: {e.message}", file=sys.stderr)
+            WebKit.PrintOperation.new(self.web).run_dialog(self)
+
+        self.web.call_async_javascript_function("await zmd.renderAll()", -1, None, None, None, None, done)
 
 
 class ZmdApp(Adw.Application):

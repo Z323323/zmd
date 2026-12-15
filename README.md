@@ -6,7 +6,7 @@
 
 <p align="center">A minimal Markdown editor for Linux and macOS that renders while you type, styled after Claude's built-in Markdown editor.</p>
 
-<p align="center"><b>Version 1.2.4</b> · Linux and macOS · <a href="CHANGELOG.md">What's new</a></p>
+<p align="center"><b>Version 1.2.5</b> · Linux and macOS · <a href="CHANGELOG.md">What's new</a></p>
 
 <p align="center">
   <img src="docs/screenshot-light.png" width="49%" alt="zmd on Linux, light theme">
@@ -37,7 +37,7 @@ Around the editor:
 - Light/dark theme (follows the system), sans or serif font.
 - A text cursor sized to the text it types in: tall in a heading, regular in a paragraph, smaller in inline code.
 - Reloads the file when another program changes it on disk.
-- Fast: typing costs about 0.3 ms per key on a normal document. All editing runs in the system web engine; the native shell only opens and saves files.
+- Fast: typing costs about 0.3 ms per key on a normal document. All editing runs in the system web engine; the native shell only opens and saves files. Diagrams and formulas are drawn only when needed, so scrolling stays smooth on long documents (on Linux, GNOME's Power Saver mode halves WebKit's frame rate: use Balanced for 60 fps).
 - Built with GTK 4 + libadwaita on Linux and AppKit on macOS, plus the system WebKit and TipTap/ProseMirror for the editor. No Electron.
 
 ### Keyboards and Input Methods

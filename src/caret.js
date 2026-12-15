@@ -141,7 +141,10 @@ export function setupCaret(o) {
   document.body.append(caret, mirror, probe)
   document.documentElement.classList.add('zcaret')
   const on = (t, ev) => t.addEventListener(ev, updateCaret, { passive: true, capture: true })
-  for (const ev of ['selectionchange', 'focusin', 'focusout', 'keydown', 'keyup', 'input', 'mouseup', 'scroll']) on(document, ev)
+  for (const ev of ['selectionchange', 'focusin', 'focusout', 'keydown', 'keyup', 'input', 'mouseup']) on(document, ev)
+  // il cursore sta in coordinate del documento: lo scorrimento della pagina non
+  // lo sposta, solo quello di un blocco interno (codice o tabella larghi)
+  document.addEventListener('scroll', (e) => { if (e.target !== document) updateCaret() }, { passive: true, capture: true })
   for (const ev of ['focus', 'blur', 'resize']) on(window, ev)
   new ResizeObserver(updateCaret).observe(document.getElementById('page'))
   if (document.fonts) document.fonts.addEventListener('loadingdone', () => { fontHeights.clear(); updateCaret() })

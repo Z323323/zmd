@@ -2,6 +2,15 @@
 
 All notable changes to zmd. The project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.5] - 2026-12-15
+
+### Changed
+- Smoother scrolling in documents with diagrams and formulas. Mermaid diagrams (about 300 ms each, during which the page cannot paint) used to be drawn all at once when a document opened, so scrolling stuttered and new text appeared late for seconds. Now a diagram is drawn only when it is near the screen and scrolling has stopped, one at a time, nearest first, and drawn diagrams are cached. Formulas are drawn ahead of time in small slices while you are not scrolling, so they no longer change line heights mid-scroll. Measured on a test document with 50 diagrams and 100 formulas: no frame over 50 ms during fast scrolling, against frames of up to 300 ms before. Linux and macOS.
+- Printing first draws every formula and diagram, including those far from the screen (formulas far from the screen used to print as source).
+
+### Note
+- On Linux, GNOME's Power Saver mode makes WebKitGTK render at 30 frames per second instead of 60, in zmd and in every other WebKit app. Use the Balanced profile for fully smooth scrolling.
+
 ## [1.2.4] - 2026-12-15
 
 ### Fixed

@@ -8,7 +8,7 @@
 import AppKit
 import WebKit
 
-let appVersion = "1.2.4"
+let appVersion = "1.2.5"
 let background: [String: NSColor] = [
     "light": NSColor(srgbRed: 0xfa / 255.0, green: 0xf9 / 255.0, blue: 0xf5 / 255.0, alpha: 1),
     "dark": NSColor(srgbRed: 0x26 / 255.0, green: 0x26 / 255.0, blue: 0x24 / 255.0, alpha: 1),
@@ -116,6 +116,15 @@ final class MarkdownDocument: NSDocument {
                 }
                 completionHandler(error)
             }
+        }
+    }
+
+    // Formule e diagrammi fuori dallo schermo si disegnano solo quando servono:
+    // prima di stampare si disegna tutto.
+    override func printDocument(_ sender: Any?) {
+        guard let web = editor?.web else { super.printDocument(sender); return }
+        web.callAsyncJavaScript("await zmd.renderAll()", arguments: [:], in: nil, in: .page) { _ in
+            super.printDocument(sender)
         }
     }
 

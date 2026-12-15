@@ -16,7 +16,7 @@ import { CodeBlock, MathBlockSyntax, HtmlBlock, MathInline, ReferenceDefs, Inlin
 import { LiveMarkdown } from './gfm/live.js'
 import { patchMarkdown } from './gfm/markdown-io.js'
 import { hooks, loadScript } from './gfm/util.js'
-import { rerenderThemed } from './gfm/render.js'
+import { rerenderThemed, renderAll } from './gfm/render.js'
 import { setupCaret, updateCaret } from './caret.js'
 import { TextSelection } from '@tiptap/pm/state'
 
@@ -331,6 +331,8 @@ window.zmd = {
   focus() { source ? sourceEl.focus() : editor.commands.focus(); return true },
   // Inerzia del touchpad che WebKitGTK annulla (vedi FlingFix in zmd.py): stessa
   // curva di ScrollAnimationKinetic, posizione = inizio + v/4·(1 − e^(−4t))
+  // prima di stampare: formule e diagrammi fuori dallo schermo non sono ancora disegnati
+  async renderAll() { await renderAll(); return true },
   fling(v) { startFling(v); return true },
   stopFling() { stopFling(); return true },
   undo() { source ? document.execCommand('undo') : editor.commands.undo(); return true },

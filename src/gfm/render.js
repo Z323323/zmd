@@ -28,12 +28,15 @@ export function renderMath(latex, display) {
 // Esegue fn quando el si avvicina all'area visibile (rendering pigro dei
 // documenti lunghi). Finché non è disegnato mostra il sorgente.
 const lazy = new WeakMap()
+const waiting = new Set() // elementi ancora da disegnare (per renderAll)
+const bgOK = new WeakMap() // si possono disegnare in anticipo (non Mermaid)
 const observer = new IntersectionObserver((entries) => {
   for (const e of entries) {
     if (!e.isIntersecting) continue
     const fn = lazy.get(e.target)
     observer.unobserve(e.target)
     lazy.delete(e.target)
+    waiting.delete(e.target)
     if (fn) fn()
   }
 }, { rootMargin: '1500px 0px' })
@@ -52,16 +55,54 @@ function flush() {
   })
   items.forEach(({ el, fn, placeholder }, i) => {
     if (lazy.get(el) !== fn) return
-    if (near[i]) { lazy.delete(el); fn(); return }
+    if (near[i]) { lazy.delete(el); waiting.delete(el); fn(); return }
     if (placeholder != null && !el.firstChild) el.textContent = placeholder
+    if (waiting.size > 2000) for (const w of waiting) if (!w.isConnected) waiting.delete(w)
+    waiting.add(el)
+    if (bgOK.get(el)) background.add(el)
     observer.observe(el)
   })
 }
 
-export function whenVisible(el, fn, placeholder) {
+export function whenVisible(el, fn, placeholder, { background = true } = {}) {
   lazy.set(el, fn)
   if (!queue.length) queueMicrotask(flush)
   queue.push({ el, fn, placeholder })
+  bgOK.set(el, background)
+  if (background) scheduleBackground()
+}
+
+// Quando lo scorrimento è fermo le formule ancora in attesa si disegnano in
+// anticipo, a blocchi di pochi millisecondi, dalla più vicina allo schermo:
+// disegnarle mentre entrano nello schermo cambierebbe l'altezza delle righe
+// durante lo scroll, e WebKit dovrebbe ridipingere tutto ciò che sta sotto.
+const background = new WeakSet()
+let bgTimer = 0
+function scheduleBackground() {
+  if (!bgTimer) bgTimer = setTimeout(() => whenStill(backgroundSlice), 0)
+}
+function backgroundSlice() {
+  bgTimer = 0
+  const items = []
+  const mid = innerHeight / 2
+  for (const el of waiting) {
+    if (!el.isConnected) { waiting.delete(el); continue }
+    if (!background.has(el)) continue
+    const r = el.getBoundingClientRect()
+    items.push([Math.abs((r.top + r.bottom) / 2 - mid), el])
+  }
+  if (!items.length) return
+  items.sort((a, b) => a[0] - b[0])
+  const t0 = performance.now()
+  for (const [, el] of items) {
+    if (performance.now() - t0 > 6) break
+    const fn = lazy.get(el)
+    waiting.delete(el)
+    lazy.delete(el)
+    observer.unobserve(el)
+    if (fn) fn()
+  }
+  if (waiting.size) bgTimer = requestAnimationFrame(() => requestAnimationFrame(() => whenStill(backgroundSlice)))
 }
 
 // ---------- Mermaid ----------
@@ -82,18 +123,78 @@ async function mermaidReady() {
   return window.mermaid
 }
 
+// Mermaid impiega 100-400 ms per diagramma e blocca la pagina: si disegna solo
+// quando il diagramma sta per entrare nello schermo e lo scorrimento è fermo,
+// così lo scroll (anche veloce, a inerzia) resta fluido. I diagrammi già
+// disegnati si riprendono dalla cache.
 const PENDING = new WeakMap()
+const GEN = new WeakMap()
+const svgCache = new Map()
+let lastScroll = -1e9
+// pausa dopo l'ultimo scorrimento prima di disegnare: tra due colpi di
+// touchpad di fila passano di solito 400-500 ms
+const STILL_MS = 500
+addEventListener('scroll', () => { lastScroll = performance.now() }, { capture: true, passive: true })
+function whenStill(fn) {
+  const wait = () => {
+    const quiet = performance.now() - lastScroll
+    if (quiet >= STILL_MS) fn()
+    else setTimeout(wait, STILL_MS - quiet)
+  }
+  wait()
+}
+// un diagramma alla volta, il più vicino allo schermo per primo, e prima di
+// ognuno si ricontrolla che lo scorrimento sia fermo: se si ricomincia a
+// scorrere la coda aspetta
+const mermaidQueue = new Map() // el → run
+let pumping = false
+function enqueueMermaid(el, run) {
+  mermaidQueue.set(el, run)
+  if (!pumping) { pumping = true; whenStill(pumpMermaid) }
+}
+async function pumpMermaid() {
+  let best = null, dist = Infinity
+  const mid = innerHeight / 2
+  for (const el of mermaidQueue.keys()) {
+    if (!el.isConnected) { mermaidQueue.delete(el); continue }
+    const r = el.getBoundingClientRect()
+    const d = Math.abs((r.top + r.bottom) / 2 - mid)
+    if (d < dist) { dist = d; best = el }
+  }
+  // superato mentre si scorreva: aspetta di tornare vicino allo schermo
+  if (best && dist > innerHeight / 2 + 1500) {
+    for (const [el, run] of mermaidQueue) whenVisible(el, () => enqueueMermaid(el, run), null, { background: false })
+    mermaidQueue.clear()
+    best = null
+  }
+  if (!best) { pumping = false; return }
+  const run = mermaidQueue.get(best)
+  mermaidQueue.delete(best)
+  await run()
+  // mentre Mermaid lavora la pagina è ferma e gli eventi di scroll arrivano
+  // solo al disegno successivo: si aspettano due fotogrammi prima di
+  // ricontrollare che lo scorrimento sia davvero fermo
+  requestAnimationFrame(() => requestAnimationFrame(() => whenStill(pumpMermaid)))
+}
 function renderMermaid(src, el) {
   clearTimeout(PENDING.get(el))
-  // durante la scrittura aspetta una pausa: Mermaid è lento
-  PENDING.set(el, setTimeout(async () => {
-    if (!src.trim()) { el.innerHTML = '<span class="zpreview-empty">Empty diagram</span>'; return }
+  const gen = (GEN.get(el) || 0) + 1
+  GEN.set(el, gen)
+  if (!src.trim()) { el.innerHTML = '<span class="zpreview-empty">Empty diagram</span>'; return }
+  const key = (isDark() ? 'D' : 'L') + src
+  const cached = svgCache.get(key)
+  if (cached) { el.innerHTML = cached; return }
+  const run = async () => {
+    if (GEN.get(el) !== gen || !el.isConnected) return
     if (!el.firstChild) el.innerHTML = '<span class="zpreview-empty">Loading diagram…</span>'
     try {
       const mermaid = await mermaidReady()
       const { svg } = await mermaid.render('zmd-mermaid-' + (++mermaidSeq), src)
-      el.innerHTML = svg
+      if (svgCache.size > 100) svgCache.clear()
+      svgCache.set(key, svg)
+      if (GEN.get(el) === gen) el.innerHTML = svg
     } catch (e) {
+      if (GEN.get(el) !== gen) return
       el.innerHTML = ''
       const err = document.createElement('span')
       err.className = 'zmath-error'
@@ -101,7 +202,30 @@ function renderMermaid(src, el) {
       el.append(err)
       document.querySelectorAll('[id^="dzmd-mermaid-"]').forEach((n) => n.remove())
     }
-  }, el.firstChild ? 250 : 0))
+  }
+  if (el.firstChild && el.querySelector('svg')) {
+    // durante la scrittura aspetta una pausa
+    PENDING.set(el, setTimeout(() => enqueueMermaid(el, run), 250))
+  } else {
+    if (!el.firstChild) el.innerHTML = '<span class="zpreview-empty">Loading diagram…</span>'
+    whenVisible(el, () => enqueueMermaid(el, run), null, { background: false })
+  }
+}
+
+// Disegna subito tutto ciò che aspetta di entrare nello schermo: formule e
+// diagrammi. Serve prima di stampare.
+export async function renderAll() {
+  flush()
+  for (const el of [...waiting]) {
+    waiting.delete(el)
+    const fn = lazy.get(el)
+    lazy.delete(el)
+    observer.unobserve(el)
+    if (fn && el.isConnected) fn()
+  }
+  const runs = [...mermaidQueue].filter(([el]) => el.isConnected).map(([, run]) => run)
+  mermaidQueue.clear()
+  await Promise.all(runs.map((run) => run()))
 }
 
 // Riempie `el` con l'anteprima del tipo indicato.
