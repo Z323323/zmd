@@ -24,6 +24,7 @@ jobs:
           name: zmd-macos
           path: build/zmd-macos.zip
       - name: Screenshots
+        continue-on-error: true
         run: |
           mkdir -p build/screens
           for theme in light dark; do
@@ -32,9 +33,11 @@ jobs:
             defaults write dev.zmd.Zmd height -float 872
             open -a "$PWD/build/zmd.app" "$PWD/docs/example.md"
             sleep 12
-            id=$(swift tools/mac-window-id.swift)
-            echo "window $id"
-            screencapture -x -o -l"$id" "build/screens/screenshot-macos-$theme.png"
+            pgrep -lf zmd || echo "zmd is not running"
+            id=$(swift tools/mac-window-id.swift --list)
+            echo "window: $id"
+            screencapture -x "build/screens/screen-$theme.png" || true
+            if [ -n "$id" ]; then screencapture -x -o -l"$id" "build/screens/screenshot-macos-$theme.png"; fi
             pkill -x zmd || true
             sleep 3
           done
@@ -42,3 +45,4 @@ jobs:
         with:
           name: macos-screenshots
           path: build/screens
+          if-no-files-found: ignore
