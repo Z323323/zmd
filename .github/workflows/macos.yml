@@ -41,6 +41,15 @@ jobs:
             pkill -x zmd || true
             sleep 3
           done
+          echo "--- direct launch"
+          build/zmd.app/Contents/MacOS/zmd "$PWD/docs/example.md" > build/direct.log 2>&1 &
+          sleep 10
+          swift tools/mac-window-id.swift --list 2>&1 | grep -i zmd || echo "no zmd window"
+          screencapture -x build/screens/screen-direct.png || true
+          pkill -x zmd || true
+          cat build/direct.log
+          echo "--- system log"
+          /usr/bin/log show --last 3m --style compact --predicate 'process == "zmd"' | grep -viE "TSM|HIToolbox|AppleEvent|LaunchServices.*(debug)" | tail -60 || true
       - uses: actions/upload-artifact@v4
         with:
           name: macos-screenshots
