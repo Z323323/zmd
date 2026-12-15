@@ -29,31 +29,17 @@ jobs:
           mkdir -p build/screens
           for theme in light dark; do
             defaults write dev.zmd.Zmd theme "$theme"
-            defaults write dev.zmd.Zmd width -float 980
-            defaults write dev.zmd.Zmd height -float 872
+            defaults write dev.zmd.Zmd width -float 900
+            defaults write dev.zmd.Zmd height -float 640
             open -a "$PWD/build/zmd.app" "$PWD/docs/example.md"
             sleep 12
-            pgrep -lf zmd || echo "zmd is not running"
-            id=$(swift tools/mac-window-id.swift --list)
-            echo "window: $id"
-            screencapture -x "build/screens/screen-$theme.png" || true
-            if [ -n "$id" ]; then screencapture -x -o -l"$id" "build/screens/screenshot-macos-$theme.png"; fi
+            id=$(swift tools/mac-window-id.swift)
+            if [ -n "$id" ]; then screencapture -x -o -l"$id" "build/screens/screenshot-macos-$theme.png"; else echo "::warning::no zmd window ($theme)"; fi
             pkill -x zmd || true
             sleep 3
           done
-          echo "--- loadFileURL probe"
-          swiftc -o build/probe tools/mac-loadfile-test.swift -framework AppKit -framework WebKit
-          sudo log config --mode "private_data:on" || true
-          for v in A E1 E2; do build/probe $v "$PWD/build/zmd.app/Contents/Resources/web/index.html" 2>&1 | grep -E "variant|reason|is not" | head -3; done
-          echo "--- direct launch"
-          build/zmd.app/Contents/MacOS/zmd "$PWD/docs/example.md" > build/direct.log 2>&1 &
-          sleep 10
-          swift tools/mac-window-id.swift --list 2>&1 | grep -i zmd || echo "no zmd window"
-          screencapture -x build/screens/screen-direct.png || true
-          pkill -x zmd || true
-          cat build/direct.log
-          echo "--- system log"
-          /usr/bin/log show --last 3m --style compact --predicate 'process == "zmd"' | grep -iE "exception|reason|not a file|invalid" | head -20 || true
+          echo "--- errors logged by zmd"
+          /usr/bin/log show --last 3m --style compact --predicate 'process == "zmd" && messageType == error' | head -20 || true
       - uses: actions/upload-artifact@v4
         with:
           name: macos-screenshots

@@ -2,6 +2,11 @@
 
 All notable changes to zmd. The project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.2] - 2026-12-15
+
+### Fixed
+- macOS: 1.2.1 could not open a document window (the editor page address lost its folder when the theme was added to it). The macOS app is now also started on a real Mac by GitHub Actions on every push, which takes the README screenshots.
+
 ## [1.2.1] - 2026-12-15
 
 ### Fixed

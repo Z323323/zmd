@@ -24,7 +24,7 @@ except (ImportError, ValueError) as err:
 
 APP_ID = "dev.zmd.Zmd"
 APP_NAME = "zmd"
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 HERE = os.path.dirname(os.path.realpath(__file__))
 WEB_INDEX = os.path.join(HERE, "web", "index.html")
 CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "zmd")

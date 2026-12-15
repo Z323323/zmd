@@ -8,7 +8,7 @@
 import AppKit
 import WebKit
 
-let appVersion = "1.2.1"
+let appVersion = "1.2.2"
 let background: [String: NSColor] = [
     "light": NSColor(srgbRed: 0xfa / 255.0, green: 0xf9 / 255.0, blue: 0xf5 / 255.0, alpha: 1),
     "dark": NSColor(srgbRed: 0x26 / 255.0, green: 0x26 / 255.0, blue: 0x24 / 255.0, alpha: 1),
@@ -183,7 +183,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
     private var toastTimer: Timer?
 
     init() {
-        indexURL = Bundle.main.resourceURL!.appendingPathComponent("web/index.html")
+        indexURL = Bundle.main.resourceURL!.appendingPathComponent("web/index.html").absoluteURL
         let config = WKWebViewConfiguration()
         // l'editor carica KaTeX, Mermaid e le immagini del documento da file://
         if config.preferences.responds(to: Selector(("_setAllowFileAccessFromFileURLs:"))) {
@@ -378,7 +378,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
     /// Tema e carattere vanno nell'indirizzo: la pagina nasce con i colori giusti, senza lampi.
     private func loadPage() {
         let dark = window?.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        var parts = URLComponents(url: indexURL, resolvingAgainstBaseURL: false)!
+        var parts = URLComponents(url: indexURL, resolvingAgainstBaseURL: true)!
         parts.fragment = "theme=\(dark ? "dark" : "light")&font=\(Settings.font)"
         web.loadFileURL(parts.url ?? indexURL, allowingReadAccessTo: URL(fileURLWithPath: "/"))
     }
